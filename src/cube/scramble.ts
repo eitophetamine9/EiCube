@@ -112,3 +112,49 @@ export function generateScramble(length?: number, size: number = 3): string {
 
   return scramble.join(' ');
 }
+
+export type ScramblePuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
+
+const CUBE_TOKEN_RE = /^(?:[RLUDFB]|[xyz])['2]?$/;
+const CUBE4_TOKEN_RE = /^(?:2[RLUDFB]|[RLUDFBMESxyzrludfb](?:w)?)['2]?$/;
+const PYRA_TOKEN_RE = /^[ULRBulrb][']?$/;
+
+/**
+ * Validates and normalizes a user-supplied custom scramble string for the given puzzle.
+ */
+export function parseCustomScramble(
+  input: string,
+  puzzle: ScramblePuzzleType = '3x3'
+): { valid: boolean; moves: string[]; normalized: string; error?: string } {
+  const rawTokens = input
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean);
+
+  if (rawTokens.length === 0) {
+    return { valid: false, moves: [], normalized: '', error: 'Enter at least one move (e.g. R U R\' U\').' };
+  }
+
+  const validator =
+    puzzle === 'pyraminx'
+      ? PYRA_TOKEN_RE
+      : puzzle === '4x4'
+        ? CUBE4_TOKEN_RE
+        : CUBE_TOKEN_RE;
+
+  const invalid = rawTokens.filter((t) => !validator.test(t));
+  if (invalid.length > 0) {
+    return {
+      valid: false,
+      moves: [],
+      normalized: '',
+      error: `Invalid ${puzzle} move token(s): ${invalid.slice(0, 3).join(', ')}`,
+    };
+  }
+
+  return {
+    valid: true,
+    moves: rawTokens,
+    normalized: rawTokens.join(' '),
+  };
+}
