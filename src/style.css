@@ -4860,6 +4860,22 @@ body.moves-glossary-body {
   font-size: 0.76rem;
 }
 
+.stats-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.stats-export-bar,
+.stats-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .tools-schemes-pills {
   display: flex;
   flex-wrap: wrap;
