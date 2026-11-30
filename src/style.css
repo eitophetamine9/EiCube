@@ -4841,6 +4841,25 @@ body.moves-glossary-body {
   gap: 6px;
 }
 
+.tools-custom-scramble-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tools-scramble-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-muted);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
 .tools-schemes-pills {
   display: flex;
   flex-wrap: wrap;

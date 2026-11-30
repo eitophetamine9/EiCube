@@ -1,5 +1,5 @@
 import { RubiksCubeScene } from '../render/RubiksCubeScene';
-import { generateScramble } from '../cube/scramble';
+import { generateScramble, parseCustomScramble } from '../cube/scramble';
 import { generatePyraminxScramble } from '../cube/pyraminxState';
 import { invertMove, parseAlgorithm } from '../cube/notation';
 import { SettingsManager, formatKeyCode } from './settings';
@@ -245,6 +245,10 @@ export class ControlsManager {
               <button id="btn-toggle-hint" class="btn btn-sm ${this.hintEnabled ? 'btn-primary' : 'btn-secondary'}" aria-pressed="${this.hintEnabled}" title="Toggle Next Move Hint">
                 Next-Move Hint
               </button>
+            </div>
+            <div class="tools-custom-scramble-row">
+              <input type="text" id="input-custom-scramble" class="tools-scramble-input" placeholder="Custom scramble (e.g. R U R' F2)" aria-label="Custom scramble notation" />
+              <button type="button" id="btn-apply-custom-scramble" class="btn btn-sm btn-primary">Apply</button>
             </div>
           </div>
 
@@ -1030,6 +1034,26 @@ export class ControlsManager {
       closeDrawers();
     });
 
+    this.container.querySelector('#btn-apply-custom-scramble')?.addEventListener('click', () => {
+      const input = this.container.querySelector<HTMLInputElement>('#input-custom-scramble');
+      if (!input) return;
+      if (this.applyCustomScramble(input.value)) {
+        input.value = '';
+        setToolsOpen(false);
+      }
+    });
+
+    this.container.querySelector<HTMLInputElement>('#input-custom-scramble')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const input = e.target as HTMLInputElement;
+        if (this.applyCustomScramble(input.value)) {
+          input.value = '';
+          setToolsOpen(false);
+        }
+      }
+    });
+
     // Copy scramble button
     this.container.querySelector('#btn-copy-scramble')?.addEventListener('click', async () => {
       const notationEl = this.container.querySelector('#scramble-notation');
@@ -1166,6 +1190,44 @@ export class ControlsManager {
     } else {
       this.isAwaitingFirstMoveAfterScramble = true;
     }
+  }
+
+  applyCustomScramble(input: string): boolean {
+    const parsed = parseCustomScramble(input, this.activePuzzle);
+    if (!parsed.valid) {
+      toast.show(parsed.error || 'Invalid scramble notation.');
+      return false;
+    }
+
+    this.clearHistory();
+    this.stopInspection();
+    if (this.activePuzzle === 'pyraminx') {
+      this.onExecuteMoveDirect?.('RESET');
+      parsed.moves.forEach((m) => this.onExecuteMoveDirect?.(m, true));
+    } else {
+      this.scene.resetCube();
+      this.scene.executeAlgorithm(parsed.moves, false, true);
+    }
+
+    const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
+    const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
+    if (banner && notation) {
+      notation.textContent = parsed.normalized;
+      banner.style.display = 'flex';
+    }
+
+    this.stopTimer();
+    this.resetTimer();
+    this.activeDrill = null;
+    this.refreshDrillBanner();
+
+    if (this.wcaInspectionEnabled) {
+      this.startInspection();
+    } else {
+      this.isAwaitingFirstMoveAfterScramble = true;
+    }
+    toast.show(`Applied custom ${this.activePuzzle} scramble (${parsed.moves.length} moves).`);
+    return true;
   }
 
   handleReset(): void {
