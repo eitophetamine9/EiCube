@@ -355,7 +355,7 @@ export class SettingsManager {
         <div class="modal-header">
           <div class="modal-header-left">
             <h2 id="settings-modal-title" class="modal-title">Studio Settings</h2>
-            <span class="modal-badge">v1.0.4</span>
+            <span class="modal-badge">v1.1.0</span>
           </div>
           <button class="modal-close" aria-label="Close settings">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -403,10 +403,10 @@ export class SettingsManager {
             <div class="settings-scheme-row">
               <div class="sensitivity-info">
                 <span class="keybind-label">Turn Sound Effects</span>
-                <span class="keybind-desc">Choose 1 of 3 tactile speedcubing sound profiles and adjust volume</span>
+                <span class="keybind-desc">Choose from 6 tactile speedcubing sound profiles and adjust volume</span>
               </div>
               <div class="sfx-controls-stack">
-                <div class="scheme-pills-group" role="group" aria-label="Sound Effect Profile">
+                <div class="scheme-pills-group sfx-profiles-grid" role="group" aria-label="Sound Effect Profile">
                   ${(Object.keys(TURN_SOUND_PROFILES) as TurnSoundProfile[])
                     .map(
                       (id) =>
@@ -422,6 +422,10 @@ export class SettingsManager {
                   <input type="range" id="modal-sfx-volume" min="0" max="100" step="5" value="${Math.round(soundEngine.getVolume() * 100)}" aria-label="Turn Sound Volume" />
                   <span id="modal-sfx-vol-val" class="speed-val">${Math.round(soundEngine.getVolume() * 100)}%</span>
                 </div>
+                <label class="sfx-chime-toggle">
+                  <input type="checkbox" id="modal-sfx-chime" ${soundEngine.isChimeEnabled() ? 'checked' : ''} />
+                  <span>Play solve-complete chime on timed solves</span>
+                </label>
               </div>
             </div>
 
@@ -568,6 +572,22 @@ export class SettingsManager {
       const pct = parseInt((e.target as HTMLInputElement).value, 10);
       soundEngine.setVolume(pct / 100);
       const label = modal.querySelector<HTMLElement>('#modal-sfx-vol-val');
+      if (label) label.textContent = `${pct}%`;
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+    });
+
+    modal.querySelector<HTMLInputElement>('#modal-sfx-chime')?.addEventListener('change', (e) => {
+      soundEngine.setChimeEnabled((e.target as HTMLInputElement).checked);
+      if ((e.target as HTMLInputElement).checked) {
+        soundEngine.playSolvedChime();
+      }
+    });
+
+    window.addEventListener('eicube-sfxchange', () => {
+      const pct = Math.round(soundEngine.getVolume() * 100);
+      const slider = modal.querySelector<HTMLInputElement>('#modal-sfx-volume');
+      const label = modal.querySelector<HTMLElement>('#modal-sfx-vol-val');
+      if (slider) slider.value = String(pct);
       if (label) label.textContent = `${pct}%`;
     });
 
