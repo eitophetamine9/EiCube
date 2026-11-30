@@ -338,6 +338,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
   const reqPuzzle = params.get('puzzle') as TrainerPuzzleType | null;
   const reqTryMove = params.get('try');
+  const reqScramble = params.get('scramble');
   const reqTab = params.get('tab');
   if (reqPuzzle && ['3x3', '2x2', '4x4', 'pyraminx'].includes(reqPuzzle)) {
     controls.setTrainerPuzzle(reqPuzzle);
@@ -346,7 +347,12 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (reqTab === 'cube' || reqTab === 'learn' || reqTab === 'help') {
     tabManager.setTab(reqTab);
   }
-  if (reqTryMove) {
+  if (reqScramble) {
+    tabManager.setTab('cube');
+    setTimeout(() => {
+      controls.applyCustomScramble(reqScramble);
+    }, 300);
+  } else if (reqTryMove) {
     tabManager.setTab('cube');
     setTimeout(() => {
       controls.executeMove(reqTryMove, true);
