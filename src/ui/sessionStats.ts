@@ -252,9 +252,15 @@ export class SessionStatsManager {
           </button>
         </div>
         <div class="modal-body" id="stats-modal-body"></div>
-        <div class="modal-footer">
-          <button type="button" id="btn-clear-puzzle-stats" class="btn btn-secondary">Clear Puzzle Solves</button>
-          <button type="button" id="btn-close-stats-done" class="btn btn-primary">Done</button>
+        <div class="modal-footer stats-modal-footer">
+          <div class="stats-export-bar">
+            <button type="button" id="btn-export-stats-csv" class="btn btn-sm btn-secondary">Export CSV</button>
+            <button type="button" id="btn-export-stats-json" class="btn btn-sm btn-secondary">Export JSON</button>
+          </div>
+          <div class="stats-footer-right">
+            <button type="button" id="btn-clear-puzzle-stats" class="btn btn-secondary">Clear Puzzle Solves</button>
+            <button type="button" id="btn-close-stats-done" class="btn btn-primary">Done</button>
+          </div>
         </div>
       </div>
     `;
@@ -266,9 +272,27 @@ export class SessionStatsManager {
     modal.querySelector('#btn-clear-puzzle-stats')?.addEventListener('click', () => {
       this.clearPuzzle(this.activeFilterPuzzle);
     });
+    modal.querySelector('#btn-export-stats-csv')?.addEventListener('click', () => {
+      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.1.0.csv', 'text/csv;charset=utf-8');
+    });
+    modal.querySelector('#btn-export-stats-json')?.addEventListener('click', () => {
+      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.1.0.json', 'application/json;charset=utf-8');
+    });
     modal.addEventListener('click', (e) => {
       if (e.target === modal) this.close();
     });
+  }
+
+  private triggerDownload(content: string, filename: string, mimeType: string): void {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 
   private renderModalBody(): void {
