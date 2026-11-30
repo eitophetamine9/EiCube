@@ -43,6 +43,7 @@ src/
 │   ├── CubeState.ts        # Pure logical representation (2x2, 3x3, 4x4) + 54-sticker net conversion
 │   ├── colorClassifier.ts  # CIE Lab color sampler, center-anchor calibration & re-classification
 │   ├── solver3x3.ts        # 54-sticker parity validator & deterministic 7-stage 3x3 solver
+│   ├── solver2x2.ts        # 24-sticker 2x2 validator & bidirectional BFS optimal solver
 │   ├── pyraminxState.ts    # Pure logical representation, moves, and scramble for Pyraminx
 │   ├── moves.ts            # Physical layer and axis rotation mappings
 │   ├── notation.ts         # Parser for notation strings, multipliers, and inversions
@@ -253,7 +254,7 @@ The onboarding tutorial (`TutorialOverlay`) guides new users through website nav
 
 ## 6. Testing & Quality Assurance
 
-EiCube includes an automated Vitest unit test suite with 24 tests (`src/tests/cube.test.ts`):
+EiCube includes an automated Vitest unit test suite with 25 tests (`src/tests/cube.test.ts`):
 
 1. **Move Identity Inverses**: Verifies that applying $X$ followed by $X'$ returns the cube to an identity state ($X \cdot X' = I$).
 2. **Cycle Periodicity**: Verifies that repeating any face turn 4 times leaves the state unchanged ($X^4 = I$).
@@ -264,7 +265,7 @@ EiCube includes an automated Vitest unit test suite with 24 tests (`src/tests/cu
 7. **Data Schema Integrity**: Validates video IDs, start timestamps, and algorithm strings in content dictionaries.
 8. **Full-Sphere X / Y / Z Arcball Kinematics (`SphereArcballControls`)**: Validates pitch (`X`), yaw (`Y`), and perimeter roll (`Z`) quaternion outputs with zero NaN singularities.
 9. **WCA Ao5/Ao12 Statistics, Color Schemes & Drill Inversion**: Validates trimmed average math with `+2`/`DNF` handling, complete palette coverage across `classic`, `stickerless`, `primary`, `pastel`, and `carbon`, and exact drill setup/solution round-trips.
-10. **Physical 3x3 Net Reconstruction, Parity Validation, CIE Lab Classification & Solver**: Validates bidirectional 54-sticker `CubeState` net extraction/reconstruction, edge-flip and corner-twist parity diagnostics, solving 40 randomized 20-move scrambles back to solved state, center-calibrated RGB classification, and `getMoveGifMeta` resolution.
+10. **Physical 3x3 & 2x2 Net Reconstruction, Parity Validation, CIE Lab Classification & Solvers**: Validates bidirectional 54-sticker (3x3) and 24-sticker (2x2) `CubeState` net extraction/reconstruction, edge-flip and corner-twist parity diagnostics, solving 40 randomized 3x3 scrambles and 20 randomized 2x2 scrambles, center-calibrated RGB classification, custom scramble parsing, session CSV/JSON export, and `getMoveGifMeta` resolution.
 
 Execute the test suite:
 
