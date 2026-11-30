@@ -31,7 +31,8 @@ export const TURN_SOUND_PROFILES: Record<TurnSoundProfile, TurnSoundMeta> = {
 
 const PROFILE_KEY = 'eicube_sfx_profile_v1';
 const VOLUME_KEY = 'eicube_sfx_volume_v1';
-const DEFAULT_VOLUME = 0.55;
+const DEFAULT_VOLUME = 0.75;
+const MASTER_MAKEUP_GAIN = 2.45;
 
 export function clampVolume(value: number): number {
   if (typeof value !== 'number' || Number.isNaN(value)) return DEFAULT_VOLUME;
@@ -40,6 +41,8 @@ export function clampVolume(value: number): number {
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private masterGain: GainNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private profile: TurnSoundProfile;
   private volume: number;
@@ -113,6 +116,21 @@ export class SoundEngine {
       this.ctx.resume().catch(() => {});
     }
 
+    if (!this.masterGain || !this.compressor) {
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = MASTER_MAKEUP_GAIN;
+
+      this.compressor = this.ctx.createDynamicsCompressor();
+      this.compressor.threshold.value = -14;
+      this.compressor.knee.value = 12;
+      this.compressor.ratio.value = 4;
+      this.compressor.attack.value = 0.002;
+      this.compressor.release.value = 0.08;
+
+      this.masterGain.connect(this.compressor);
+      this.compressor.connect(this.ctx.destination);
+    }
+
     if (!this.noiseBuffer) {
       const len = Math.floor(this.ctx.sampleRate * 0.06);
       const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -138,7 +156,7 @@ export class SoundEngine {
 
   public preview(profile?: TurnSoundProfile): void {
     const targetProfile = profile ?? this.profile;
-    const gainScale = this.volume > 0.02 ? this.volume : 0.45;
+    const gainScale = this.volume > 0.02 ? this.volume : 0.65;
     this.triggerSynth(targetProfile, gainScale);
   }
 
@@ -183,9 +201,10 @@ export class SoundEngine {
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
     }
 
+    const outputNode = this.masterGain ?? ctx.destination;
     noiseSrc.connect(filter);
     filter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
+    noiseGain.connect(outputNode);
     noiseSrc.start(now);
     noiseSrc.stop(now + 0.055);
 
@@ -214,7 +233,7 @@ export class SoundEngine {
     }
 
     osc.connect(oscGain);
-    oscGain.connect(ctx.destination);
+    oscGain.connect(this.masterGain ?? ctx.destination);
     osc.start(now);
     osc.stop(now + 0.045);
   }
