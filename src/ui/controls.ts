@@ -9,6 +9,7 @@ import { DrillCaseSelection, DrillModal } from './drillModal';
 import { SmartCubeClient, isBluetoothSupported } from '../cube/smartCube';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
+import { soundEngine } from '../audio/soundEngine';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -262,6 +263,14 @@ export class ControlsManager {
                 <div class="tools-slider-input">
                   <input type="range" id="pov-slider" min="0.5" max="5.0" step="0.1" value="${this.settings.getCameraSensitivity().toFixed(1)}" title="Drag sensitivity" aria-label="Drag sensitivity" />
                   <span id="pov-val" class="speed-val">${this.settings.getCameraSensitivity().toFixed(1)}×</span>
+                </div>
+              </div>
+              <div class="tools-slider-row">
+                <label for="tools-sfx-slider" class="speed-label">Turn SFX</label>
+                <div class="tools-slider-input tools-sfx-input">
+                  <button type="button" id="btn-tools-sfx-mute" class="btn btn-xs btn-secondary" aria-label="Toggle SFX Mute">${soundEngine.getVolume() <= 0.01 ? 'Muted' : 'Mute'}</button>
+                  <input type="range" id="tools-sfx-slider" min="0" max="100" step="5" value="${Math.round(soundEngine.getVolume() * 100)}" title="Turn SFX Volume" aria-label="Turn SFX Volume" />
+                  <span id="tools-sfx-val" class="speed-val">${Math.round(soundEngine.getVolume() * 100)}%</span>
                 </div>
               </div>
             </div>
@@ -814,6 +823,40 @@ export class ControlsManager {
         });
       }
     });
+
+    const syncToolsSfx = () => {
+      const pct = Math.round(soundEngine.getVolume() * 100);
+      const slider = this.container.querySelector<HTMLInputElement>('#tools-sfx-slider');
+      const valEl = this.container.querySelector<HTMLElement>('#tools-sfx-val');
+      const muteBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-mute');
+      if (slider) slider.value = String(pct);
+      if (valEl) valEl.textContent = `${pct}%`;
+      if (muteBtn) muteBtn.textContent = pct === 0 ? 'Unmute' : 'Mute';
+    };
+
+    let lastNonZeroVol = soundEngine.getVolume() > 0.05 ? soundEngine.getVolume() : 0.75;
+    this.container.querySelector<HTMLInputElement>('#tools-sfx-slider')?.addEventListener('input', (e) => {
+      const pct = parseInt((e.target as HTMLInputElement).value, 10);
+      const vol = pct / 100;
+      if (vol > 0.01) lastNonZeroVol = vol;
+      soundEngine.setVolume(vol);
+      syncToolsSfx();
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+    });
+
+    this.container.querySelector('#btn-tools-sfx-mute')?.addEventListener('click', () => {
+      if (soundEngine.getVolume() > 0.01) {
+        lastNonZeroVol = soundEngine.getVolume();
+        soundEngine.setVolume(0);
+      } else {
+        soundEngine.setVolume(lastNonZeroVol);
+        soundEngine.preview();
+      }
+      syncToolsSfx();
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+    });
+
+    window.addEventListener('eicube-sfxchange', syncToolsSfx);
 
     this.container.querySelector('#btn-toggle-wca')?.addEventListener('click', () => {
       this.wcaInspectionEnabled = !this.wcaInspectionEnabled;
