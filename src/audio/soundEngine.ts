@@ -3,7 +3,7 @@
  * Provides 3 tactile speedcube acoustic profiles with zero network asset latency.
  */
 
-export type TurnSoundProfile = 'magnetic' | 'clack' | 'lubed';
+export type TurnSoundProfile = 'magnetic' | 'clickyMagnet' | 'clack' | 'lubed';
 
 export interface TurnSoundMeta {
   id: TurnSoundProfile;
@@ -16,6 +16,11 @@ export const TURN_SOUND_PROFILES: Record<TurnSoundProfile, TurnSoundMeta> = {
     id: 'magnetic',
     name: 'Magnetic Snap',
     description: 'Crisp MagLev click with subtle magnetic detent',
+  },
+  clickyMagnet: {
+    id: 'clickyMagnet',
+    name: 'Clicky Magnet',
+    description: 'Sharp neodymium magnet snap with tactile double-click',
   },
   clack: {
     id: 'clack',
@@ -182,6 +187,15 @@ export class SoundEngine {
       noiseGain.gain.setValueAtTime(0.001, now);
       noiseGain.gain.linearRampToValueAtTime(0.45 * gainScale, now + 0.003);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+    } else if (profile === 'clickyMagnet') {
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2800, now);
+      filter.frequency.exponentialRampToValueAtTime(1250, now + 0.022);
+      filter.Q.value = 2.6;
+
+      noiseGain.gain.setValueAtTime(0.001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.68 * gainScale, now + 0.0018);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
     } else if (profile === 'clack') {
       filter.type = 'highpass';
       filter.frequency.setValueAtTime(1650, now);
@@ -218,6 +232,25 @@ export class SoundEngine {
       osc.frequency.exponentialRampToValueAtTime(115, now + 0.022);
       oscGain.gain.setValueAtTime(0.24 * gainScale, now);
       oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    } else if (profile === 'clickyMagnet') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(680, now);
+      osc.frequency.exponentialRampToValueAtTime(185, now + 0.014);
+      oscGain.gain.setValueAtTime(0.36 * gainScale, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.017);
+
+      // Secondary high-frequency magnetic detent pop
+      const snapOsc = ctx.createOscillator();
+      const snapGain = ctx.createGain();
+      snapOsc.type = 'sine';
+      snapOsc.frequency.setValueAtTime(1650, now + 0.004);
+      snapOsc.frequency.exponentialRampToValueAtTime(920, now + 0.018);
+      snapGain.gain.setValueAtTime(0.22 * gainScale, now + 0.004);
+      snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+      snapOsc.connect(snapGain);
+      snapGain.connect(outputNode);
+      snapOsc.start(now + 0.004);
+      snapOsc.stop(now + 0.024);
     } else if (profile === 'clack') {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(420, now);
