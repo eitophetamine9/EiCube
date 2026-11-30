@@ -173,16 +173,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const helpMount = document.getElementById('help-cube-mount');
   if (helpMount) {
     helpCube = new HelpCubeManager(helpMount, {
-      getCurrentTrainerCube: () =>
-        controls.getActivePuzzle() === '3x3' ? cubeScene.getCubeState() : null,
+      getCurrentTrainerCube: () => {
+        const pz = controls.getActivePuzzle();
+        return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
+      },
       getColorScheme: () => settings.getColorScheme(),
       getCameraSensitivity: () => settings.getCameraSensitivity(),
       onOpenInTrainer: (scannedState) => {
-        controls.setTrainerPuzzle('3x3');
-        switchTrainerPuzzle('3x3');
+        const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
+        controls.setTrainerPuzzle(targetPz);
+        switchTrainerPuzzle(targetPz);
         cubeScene.setCubeState(scannedState);
         tabManager.setTab('cube');
-        toast.show('Loaded physical cube into 3x3 Trainer!');
+        toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
       },
       onGoToSmartCube: () => {
         controls.setTrainerPuzzle('3x3');

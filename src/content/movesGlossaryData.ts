@@ -903,10 +903,10 @@ const VALID_3X3_GIF_BASES = new Set([
 ]);
 
 /**
- * Resolves any 3x3 move token (e.g. R, R', R2, U2, x, y') to its existing
+ * Resolves any 3x3 or 2x2 move token (e.g. R, R', R2, U2, x, y') to its existing
  * looping move GIF asset in public/gifs/moves/.
  */
-export function getMoveGifMeta(moveNotation: string): MoveGifMeta | null {
+export function getMoveGifMeta(moveNotation: string, cubeSize: 2 | 3 = 3): MoveGifMeta | null {
   const clean = moveNotation.trim();
   if (!clean) return null;
 
@@ -923,6 +923,8 @@ export function getMoveGifMeta(moveNotation: string): MoveGifMeta | null {
   }
 
   const fileKey = isPrime ? `${normalizedBase}_prime` : normalizedBase;
+  const is2x2Face = cubeSize === 2 && ['R', 'L', 'U', 'D', 'F', 'B'].includes(normalizedBase);
+  const resolvedGifName = is2x2Face ? `2x2_${fileKey}` : fileKey;
   const entry = MOVES_GLOSSARY.find((m) => m.notation === `${normalizedBase}${isPrime ? "'" : ''}`);
   const description = isDouble
     ? `${entry?.title ?? `${normalizedBase} Face`} (180 deg double turn)`
@@ -930,7 +932,7 @@ export function getMoveGifMeta(moveNotation: string): MoveGifMeta | null {
 
   return {
     notation: clean,
-    gifPath: gif(fileKey),
+    gifPath: gif(resolvedGifName),
     repeatCount: isDouble ? 2 : 1,
     description,
   };
