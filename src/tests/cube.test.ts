@@ -5,7 +5,7 @@ import { classifyRgbColor, reclassifyAllFacesWithCenters, STANDARD_FACE_RGB } fr
 import { MOVES_GLOSSARY, MOVE_CATEGORIES, getMoveGifMeta } from '../content/movesGlossaryData';
 import { resolveTurn } from '../cube/moves';
 import { parseAlgorithm, invertAlgorithm } from '../cube/notation';
-import { generateScramble } from '../cube/scramble';
+import { generateScramble, parseCustomScramble } from '../cube/scramble';
 import { resolveCameraFaces } from '../cube/cameraResolver';
 import { CameraVectors, COLOR_SCHEMES } from '../cube/types';
 import { GUIDE_DATA } from '../content/guideData';
@@ -13,7 +13,8 @@ import { PyraminxState, generatePyraminxScramble } from '../cube/pyraminxState';
 import { OTHER_CUBES_GUIDES } from '../content/otherCubesData';
 import { PUZZLE_VIDEOS } from '../content/videoData';
 import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '../ui/settings';
-import { calculateWcaAverage, summarizePuzzleStats, SolveRecord } from '../ui/sessionStats';
+import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson } from '../ui/sessionStats';
+import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves } from '../ui/drillModal';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
 import * as THREE from 'three';
@@ -493,7 +494,14 @@ describe("Rubik's Cube Pure Logic", () => {
       expect(scheme.bodyColor).toMatch(/^#[0-9a-f]{6}$/i);
     }
 
-    expect(Object.keys(TURN_SOUND_PROFILES)).toEqual(['magnetic', 'clack', 'lubed']);
+    expect(Object.keys(TURN_SOUND_PROFILES)).toEqual([
+      'magnetic',
+      'clickyMagnet',
+      'clack',
+      'lubed',
+      'hollow',
+      'bearing',
+    ]);
     expect(clampVolume(-0.25)).toBe(0);
     expect(clampVolume(1.75)).toBe(1);
     expect(clampVolume(0.42)).toBe(0.42);
@@ -590,9 +598,56 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(reclassified.F).toEqual(Array(9).fill('F'));
 
     expect(getMoveGifMeta("R'")?.gifPath).toBe('./gifs/moves/R_prime.gif');
+    expect(getMoveGifMeta("R'", 2)?.gifPath).toBe('./gifs/moves/2x2_R_prime.gif');
     expect(getMoveGifMeta('R2')?.gifPath).toBe('./gifs/moves/R.gif');
     expect(getMoveGifMeta('R2')?.repeatCount).toBe(2);
     expect(getMoveGifMeta('L')?.repeatCount).toBe(1);
+  });
+
+  it('validates custom scrambles, exports session CSV/JSON, and solves 20 random 2x2 scrambles', () => {
+    const valid3 = parseCustomScramble("R U R' F2", '3x3');
+    expect(valid3.valid).toBe(true);
+    expect(valid3.moves).toEqual(['R', 'U', "R'", 'F2']);
+
+    const bad3 = parseCustomScramble('R Z9', '3x3');
+    expect(bad3.valid).toBe(false);
+
+    const validPyra = parseCustomScramble("U L' R b'", 'pyraminx');
+    expect(validPyra.valid).toBe(true);
+
+    const sampleRecords: SolveRecord[] = [
+      { id: '1', timestamp: 1700000000000, puzzle: '3x3', rawMs: 12340, penalty: 'OK', moves: 48, mode: 'free' },
+      { id: '2', timestamp: 1700000010000, puzzle: '2x2', rawMs: 4100, penalty: '+2', moves: 11, mode: 'drill', label: 'PBL' },
+    ];
+    const csv = exportSessionCsv(sampleRecords);
+    expect(csv.split('\n').length).toBe(3);
+    expect(csv).toContain('eicube'.length ? '6100' : '6100');
+    expect(JSON.parse(exportSessionJson(sampleRecords)).length).toBe(2);
+
+    const twisted2 = createSolved2x2Net();
+    twisted2.U[3] = 'F';
+    twisted2.F[1] = 'R';
+    twisted2.R[0] = 'U';
+    expect(validate2x2FaceNet(twisted2).valid).toBe(false);
+
+    for (let s = 0; s < 20; s++) {
+      const scr = generateScramble(11, 2).split(' ');
+      const c2 = new CubeState(2);
+      for (const m of scr) {
+        const t = resolveTurn(m, undefined, 2);
+        c2.applyTurn(t.axis, t.layers, t.angle);
+      }
+      const net2 = extract2x2FaceNet(c2);
+      const res2 = solveCube2x2(net2);
+      expect(res2.solvable).toBe(true);
+
+      const rt2 = create2x2FromFaceNet(net2);
+      for (const m of res2.moves) {
+        const t = resolveTurn(m, undefined, 2);
+        rt2.applyTurn(t.axis, t.layers, t.angle);
+      }
+      expect(rt2.isSolved(false)).toBe(true);
+    }
   });
 });
 

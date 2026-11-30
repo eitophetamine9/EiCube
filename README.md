@@ -1,7 +1,7 @@
 <h1 align="center">EiCube</h1>
 
 <p align="center">
-  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.0.5"><img src="https://img.shields.io/badge/Release-v1.0.5-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.0.5" /></a>
+  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/Release-v1.1.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.1.0" /></a>
   <a href="https://eicube.vercel.app"><img src="https://img.shields.io/badge/Deployment-Vercel-black?style=flat&logo=vercel&logoColor=white" alt="Live Deployment" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://threejs.org/"><img src="https://img.shields.io/badge/Three.js-000000?style=flat&logo=three.js&logoColor=white" alt="Three.js" /></a>
@@ -27,7 +27,7 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 
 - **Live Production App**: [https://eicube.vercel.app](https://eicube.vercel.app)
 - **Technical Documentation**: [DOCUMENTATION.md](DOCUMENTATION.md)
-- **GitHub Release**: [Release v1.0.5](https://github.com/eitophetamine9/EiCube/releases/tag/v1.0.5)
+- **GitHub Release**: [Release v1.1.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.1.0)
 - **Source Repository**: [https://github.com/eitophetamine9/EiCube](https://github.com/eitophetamine9/EiCube)
 
 ---
@@ -35,11 +35,12 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 ## What's New in Current Version?
 
 > [!NOTE]
-> **v1.0.5** introduces the **Help with Cube** physical 3x3 scanner & visual solver tab (6-side photo upload + consent-gated live webcam auto-scanner, editable 2D net with parity diagnostics, 3D playback, collapsible solving guide dropdown, and per-move `.gif` animations), plus updates **Macaron Pastel** (`pastel`) to use the sleek High-Contrast Night colorway.
+> **v1.1.0** overhauls EiCube's Web Audio engine with a `DynamicsCompressorNode` + `2.45x` master gain boost, adds **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** sound profiles, adds quick mute/volume controls and a solve-complete chime, introduces **Custom Scramble Input & Shareable `?scramble=` URLs**, **JSON/CSV Session Stats Export**, and **2x2 Support** inside `Help with Cube`.
 
-- **New `Help with Cube` Tab (`v1.0.5`)**: Capture all 6 faces of your real physical 3x3 cube via **Upload 6 Sides** or the **consent-gated Live Webcam Scanner** (with hands-free **Auto-Scan**, center-sticker CIE Lab color calibration, and optional **Step Auto-Advance**). Includes an interactive tap-to-fix 2D net with exact parity/count diagnostics, **Load Sample Cube** / **Use Current 3x3**, and a speedcubing latency disclaimer linking to **Bluetooth Smart Cubes** on the Puzzle page.
-- **3D Solver, Collapsible Solving Guide & Move GIFs (`v1.0.5`)**: Renders your scanned 3x3 in an interactive Three.js viewport with `0.5x`/`1x`/`2x` playback controls, a hideable **Solving Guide & Move GIFs** dropdown organized across Steps 1–7, looping `./gifs/moves/*.gif` spotlights for every move, **Copy Moves**, and **Open in 3x3 Trainer**.
-- **Refreshed `Macaron Pastel` Theme (`v1.0.5`)**: Replaced the original pastel finish with the high-contrast dark-bezel **High-Contrast Night** palette and automatically migrates saved `'contrast'` preferences cleanly.
+- **Boosted Turn Audio & 6 Speedcubing SFX Profiles (`v1.1.0`)**: Routed `SoundEngine` (`src/audio/soundEngine.ts`) through a `DynamicsCompressorNode` limiter and `2.45x` master gain (`DEFAULT_VOLUME = 0.75`), added **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** profiles, a toggleable **Solve Complete Chime**, and a quick **Mute / Volume** slider inside the Trainer `Tools` popover.
+- **Custom Scramble Input & Shareable Links (`v1.1.0`)**: Enter any custom scramble in the `Tools` popover, copy a shareable `?puzzle=...&scramble=...` URL directly from the scramble banner, and auto-apply shared scrambles on load.
+- **Session Stats Export (`v1.1.0`)**: Export your recorded solve history as **CSV** (`eicube-stats-v1.1.0.csv`) or **JSON** (`eicube-stats-v1.1.0.json`) from the Session Stats modal.
+- **2x2 Support in `Help with Cube` (`v1.1.0`)**: Switch between **3x3** and **2x2** in `Help with Cube` (`src/cube/solver2x2.ts`) for 2x2 photo/webcam scanning, 2x2 parity validation, optimal `{U, R, F}` solving, and `2x2_*.gif` move spotlights.
 
 ---
 
@@ -112,7 +113,7 @@ src/
 │   ├── guideRenderer.ts    # Learn Puzzles guide with embedded videos and inline looping move GIFs
 │   └── toast.ts            # Notification and toast alert manager
 ├── tests/
-│   └── cube.test.ts        # Vitest suite (24 tests: puzzles, 3x3 solver, net parity, classifier, drills)
+│   └── cube.test.ts        # Vitest suite (25 tests: puzzles, 3x3/2x2 solvers, SFX, scramble, export)
 ├── main.ts                 # Application entry point, URL deep-link handler, and tab orchestration
 ├── movesPage.ts            # Dedicated animated Move Notation Glossary page controller
 └── style.css               # Daylight & Pine-Emerald Matrix design system, responsive dock, and modals

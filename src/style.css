@@ -4820,6 +4820,62 @@ body.moves-glossary-body {
   gap: 8px;
 }
 
+.sfx-profiles-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sfx-chime-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tools-sfx-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tools-custom-scramble-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tools-scramble-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-muted);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.stats-modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.stats-export-bar,
+.stats-footer-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .tools-schemes-pills {
   display: flex;
   flex-wrap: wrap;
@@ -4890,7 +4946,16 @@ body.moves-glossary-body {
 .help-preset-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.help-puzzle-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-surface-muted);
 }
 
 .help-cube-grid {
@@ -5020,6 +5085,10 @@ body.moves-glossary-body {
   display: grid;
   grid-template-columns: repeat(3, 10px);
   gap: 2px;
+}
+
+.upload-mini-grid.is-2x2 {
+  grid-template-columns: repeat(2, 13px);
 }
 
 .mini-sticker {
@@ -5291,6 +5360,14 @@ body.moves-glossary-body {
   padding: 3px;
   border-radius: 6px;
   background: rgba(15, 23, 42, 0.16);
+}
+
+.net-face-grid.is-2x2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.reticle-grid.is-2x2 {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .net-sticker {

@@ -1,5 +1,5 @@
 import { RubiksCubeScene } from '../render/RubiksCubeScene';
-import { generateScramble } from '../cube/scramble';
+import { generateScramble, parseCustomScramble } from '../cube/scramble';
 import { generatePyraminxScramble } from '../cube/pyraminxState';
 import { invertMove, parseAlgorithm } from '../cube/notation';
 import { SettingsManager, formatKeyCode } from './settings';
@@ -9,6 +9,7 @@ import { DrillCaseSelection, DrillModal } from './drillModal';
 import { SmartCubeClient, isBluetoothSupported } from '../cube/smartCube';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
+import { soundEngine } from '../audio/soundEngine';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -245,6 +246,10 @@ export class ControlsManager {
                 Next-Move Hint
               </button>
             </div>
+            <div class="tools-custom-scramble-row">
+              <input type="text" id="input-custom-scramble" class="tools-scramble-input" placeholder="Custom scramble (e.g. R U R' F2)" aria-label="Custom scramble notation" />
+              <button type="button" id="btn-apply-custom-scramble" class="btn btn-sm btn-primary">Apply</button>
+            </div>
           </div>
 
           <div class="tools-section">
@@ -262,6 +267,14 @@ export class ControlsManager {
                 <div class="tools-slider-input">
                   <input type="range" id="pov-slider" min="0.5" max="5.0" step="0.1" value="${this.settings.getCameraSensitivity().toFixed(1)}" title="Drag sensitivity" aria-label="Drag sensitivity" />
                   <span id="pov-val" class="speed-val">${this.settings.getCameraSensitivity().toFixed(1)}×</span>
+                </div>
+              </div>
+              <div class="tools-slider-row">
+                <label for="tools-sfx-slider" class="speed-label">Turn SFX</label>
+                <div class="tools-slider-input tools-sfx-input">
+                  <button type="button" id="btn-tools-sfx-mute" class="btn btn-xs btn-secondary" aria-label="Toggle SFX Mute">${soundEngine.getVolume() <= 0.01 ? 'Muted' : 'Mute'}</button>
+                  <input type="range" id="tools-sfx-slider" min="0" max="100" step="5" value="${Math.round(soundEngine.getVolume() * 100)}" title="Turn SFX Volume" aria-label="Turn SFX Volume" />
+                  <span id="tools-sfx-val" class="speed-val">${Math.round(soundEngine.getVolume() * 100)}%</span>
                 </div>
               </div>
             </div>
@@ -324,6 +337,15 @@ export class ControlsManager {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+          <button id="btn-share-scramble" class="btn-icon-subtle" title="Copy shareable scramble URL" aria-label="Share scramble link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
             </svg>
           </button>
         </div>
@@ -815,6 +837,40 @@ export class ControlsManager {
       }
     });
 
+    const syncToolsSfx = () => {
+      const pct = Math.round(soundEngine.getVolume() * 100);
+      const slider = this.container.querySelector<HTMLInputElement>('#tools-sfx-slider');
+      const valEl = this.container.querySelector<HTMLElement>('#tools-sfx-val');
+      const muteBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-mute');
+      if (slider) slider.value = String(pct);
+      if (valEl) valEl.textContent = `${pct}%`;
+      if (muteBtn) muteBtn.textContent = pct === 0 ? 'Unmute' : 'Mute';
+    };
+
+    let lastNonZeroVol = soundEngine.getVolume() > 0.05 ? soundEngine.getVolume() : 0.75;
+    this.container.querySelector<HTMLInputElement>('#tools-sfx-slider')?.addEventListener('input', (e) => {
+      const pct = parseInt((e.target as HTMLInputElement).value, 10);
+      const vol = pct / 100;
+      if (vol > 0.01) lastNonZeroVol = vol;
+      soundEngine.setVolume(vol);
+      syncToolsSfx();
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+    });
+
+    this.container.querySelector('#btn-tools-sfx-mute')?.addEventListener('click', () => {
+      if (soundEngine.getVolume() > 0.01) {
+        lastNonZeroVol = soundEngine.getVolume();
+        soundEngine.setVolume(0);
+      } else {
+        soundEngine.setVolume(lastNonZeroVol);
+        soundEngine.preview();
+      }
+      syncToolsSfx();
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+    });
+
+    window.addEventListener('eicube-sfxchange', syncToolsSfx);
+
     this.container.querySelector('#btn-toggle-wca')?.addEventListener('click', () => {
       this.wcaInspectionEnabled = !this.wcaInspectionEnabled;
       const btn = this.container.querySelector<HTMLButtonElement>('#btn-toggle-wca');
@@ -987,6 +1043,26 @@ export class ControlsManager {
       closeDrawers();
     });
 
+    this.container.querySelector('#btn-apply-custom-scramble')?.addEventListener('click', () => {
+      const input = this.container.querySelector<HTMLInputElement>('#input-custom-scramble');
+      if (!input) return;
+      if (this.applyCustomScramble(input.value)) {
+        input.value = '';
+        setToolsOpen(false);
+      }
+    });
+
+    this.container.querySelector<HTMLInputElement>('#input-custom-scramble')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const input = e.target as HTMLInputElement;
+        if (this.applyCustomScramble(input.value)) {
+          input.value = '';
+          setToolsOpen(false);
+        }
+      }
+    });
+
     // Copy scramble button
     this.container.querySelector('#btn-copy-scramble')?.addEventListener('click', async () => {
       const notationEl = this.container.querySelector('#scramble-notation');
@@ -997,6 +1073,20 @@ export class ControlsManager {
         } catch {
           toast.show(notationEl.textContent);
         }
+      }
+    });
+
+    // Share scramble URL button
+    this.container.querySelector('#btn-share-scramble')?.addEventListener('click', async () => {
+      const notationEl = this.container.querySelector('#scramble-notation');
+      const scr = notationEl?.textContent?.trim();
+      if (!scr) return;
+      const url = `${window.location.origin}${window.location.pathname}?puzzle=${encodeURIComponent(this.activePuzzle)}&scramble=${encodeURIComponent(scr)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.show('Shareable scramble link copied!');
+      } catch {
+        toast.show(url);
       }
     });
   }
@@ -1123,6 +1213,44 @@ export class ControlsManager {
     } else {
       this.isAwaitingFirstMoveAfterScramble = true;
     }
+  }
+
+  applyCustomScramble(input: string): boolean {
+    const parsed = parseCustomScramble(input, this.activePuzzle);
+    if (!parsed.valid) {
+      toast.show(parsed.error || 'Invalid scramble notation.');
+      return false;
+    }
+
+    this.clearHistory();
+    this.stopInspection();
+    if (this.activePuzzle === 'pyraminx') {
+      this.onExecuteMoveDirect?.('RESET');
+      parsed.moves.forEach((m) => this.onExecuteMoveDirect?.(m, true));
+    } else {
+      this.scene.resetCube();
+      this.scene.executeAlgorithm(parsed.moves, false, true);
+    }
+
+    const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
+    const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
+    if (banner && notation) {
+      notation.textContent = parsed.normalized;
+      banner.style.display = 'flex';
+    }
+
+    this.stopTimer();
+    this.resetTimer();
+    this.activeDrill = null;
+    this.refreshDrillBanner();
+
+    if (this.wcaInspectionEnabled) {
+      this.startInspection();
+    } else {
+      this.isAwaitingFirstMoveAfterScramble = true;
+    }
+    toast.show(`Applied custom ${this.activePuzzle} scramble (${parsed.moves.length} moves).`);
+    return true;
   }
 
   handleReset(): void {
@@ -1259,6 +1387,7 @@ export class ControlsManager {
           });
 
           const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
+          soundEngine.playSolvedChime();
           toast.show(`Puzzle Solved in ${this.formatTime(finalMs)}${penaltyTag}!`);
 
           if (this.activeDrill) {

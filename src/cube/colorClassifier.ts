@@ -78,17 +78,18 @@ export function sampleGridRgbFromImageData(
   data: Uint8ClampedArray,
   width: number,
   height: number,
-  cropFraction: number = 0.72
+  cropFraction: number = 0.72,
+  gridDim: 2 | 3 = 3
 ): RgbColor[] {
   const minDim = Math.min(width, height);
-  const boxSize = Math.max(9, Math.floor(minDim * cropFraction));
+  const boxSize = Math.max(gridDim * 3, Math.floor(minDim * cropFraction));
   const startX = Math.floor((width - boxSize) / 2);
   const startY = Math.floor((height - boxSize) / 2);
-  const cellSize = boxSize / 3;
+  const cellSize = boxSize / gridDim;
 
   const results: RgbColor[] = [];
-  for (let row = 0; row < 3; row++) {
-    for (let col = 0; col < 3; col++) {
+  for (let row = 0; row < gridDim; row++) {
+    for (let col = 0; col < gridDim; col++) {
       const cx0 = Math.floor(startX + col * cellSize + cellSize * 0.32);
       const cx1 = Math.max(cx0 + 1, Math.floor(startX + col * cellSize + cellSize * 0.68));
       const cy0 = Math.floor(startY + row * cellSize + cellSize * 0.32);
@@ -157,14 +158,15 @@ export function sampleRgbFromMediaSource(
   srcWidth: number,
   srcHeight: number,
   cropFraction: number = 0.72,
-  mirrorHorizontal: boolean = false
+  mirrorHorizontal: boolean = false,
+  gridDim: 2 | 3 = 3
 ): RgbColor[] {
   const canvas = document.createElement('canvas');
   const targetSize = 180;
   canvas.width = targetSize;
   canvas.height = targetSize;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return Array(9).fill([128, 128, 128]);
+  if (!ctx) return Array(gridDim * gridDim).fill([128, 128, 128]);
 
   const minSide = Math.min(srcWidth, srcHeight);
   const sx = (srcWidth - minSide) / 2;
@@ -179,5 +181,5 @@ export function sampleRgbFromMediaSource(
   ctx.restore();
 
   const imgData = ctx.getImageData(0, 0, targetSize, targetSize);
-  return sampleGridRgbFromImageData(imgData.data, targetSize, targetSize, cropFraction);
+  return sampleGridRgbFromImageData(imgData.data, targetSize, targetSize, cropFraction, gridDim);
 }

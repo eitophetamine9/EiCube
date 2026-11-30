@@ -9,6 +9,13 @@ import {
 import { resolveTurn } from '../cube/moves';
 import { solveCube3x3, SolveResult, validateFaceNet } from '../cube/solver3x3';
 import {
+  create2x2FromFaceNet,
+  createSolved2x2Net,
+  extract2x2FaceNet,
+  solveCube2x2,
+  validate2x2FaceNet,
+} from '../cube/solver2x2';
+import {
   RgbColor,
   classifyRgbColor,
   reclassifyAllFacesWithCenters,
@@ -52,6 +59,7 @@ export class HelpCubeManager {
   private container: HTMLElement;
   private callbacks: HelpCubeCallbacks;
 
+  private puzzleSize: 2 | 3 = 3;
   private net: FaceStickersNet;
   private capturedFaces: Set<Face> = new Set();
   private capturedRgbByFace: Partial<Record<Face, RgbColor[]>> = {};
@@ -102,13 +110,39 @@ export class HelpCubeManager {
     this.recomputeSolution(true);
   }
 
-  private buildSampleScrambledNet(): FaceStickersNet {
-    const cube = new CubeState(3);
-    for (const m of SAMPLE_SCRAMBLE) {
-      const turn = resolveTurn(m, undefined, 3);
+  private buildSampleScrambledNet(size: 2 | 3 = this.puzzleSize): FaceStickersNet {
+    const cube = new CubeState(size);
+    const seq = size === 2 ? SAMPLE_SCRAMBLE.slice(0, 6) : SAMPLE_SCRAMBLE;
+    for (const m of seq) {
+      const turn = resolveTurn(m, undefined, size);
       cube.applyTurn(turn.axis, turn.layers, turn.angle);
     }
-    return extractFaceNet(cube);
+    return size === 2 ? extract2x2FaceNet(cube) : extractFaceNet(cube);
+  }
+
+  private createStateFromActiveNet(): CubeState {
+    return this.puzzleSize === 2
+      ? create2x2FromFaceNet(this.net)
+      : createCubeStateFromFaceNet(this.net);
+  }
+
+  private validateActiveNet() {
+    return this.puzzleSize === 2 ? validate2x2FaceNet(this.net) : validateFaceNet(this.net);
+  }
+
+  private solveActiveNet(): SolveResult {
+    return this.puzzleSize === 2 ? solveCube2x2(this.net) : solveCube3x3(this.net);
+  }
+
+  private setPuzzleSize(size: 2 | 3): void {
+    if (this.puzzleSize === size) return;
+    this.pausePlayback();
+    this.puzzleSize = size;
+    this.capturedRgbByFace = {};
+    this.net = this.buildSampleScrambledNet(size);
+    FACE_ORDER.forEach((f) => this.capturedFaces.add(f));
+    this.render();
+    this.recomputeSolution(true);
   }
 
   public setActive(isActive: boolean): void {
@@ -133,13 +167,17 @@ export class HelpCubeManager {
       <div class="help-cube-shell">
         <header class="help-cube-hero">
           <div class="help-hero-copy">
-            <span class="help-kicker">Physical 3x3 Scanner & Visual Solver</span>
+            <span class="help-kicker">Physical ${this.puzzleSize}x${this.puzzleSize} Scanner & Visual Solver</span>
             <h2>Help with Cube</h2>
             <p>Upload photos of all 6 sides or scan live with your camera (with your consent), preview your exact physical cube in 3D, and follow the step-by-step guide with move GIFs.</p>
           </div>
           <div class="help-preset-actions">
-            <button type="button" class="btn btn-sm btn-secondary" id="help-btn-sample">Load Sample Cube</button>
-            <button type="button" class="btn btn-sm btn-secondary" id="help-btn-from-trainer">Use Current 3x3</button>
+            <div class="help-puzzle-switch" role="group" aria-label="Scanner Puzzle Size">
+              <button type="button" class="btn btn-sm ${this.puzzleSize === 3 ? 'btn-primary' : 'btn-secondary'}" data-help-puzzle="3">3×3</button>
+              <button type="button" class="btn btn-sm ${this.puzzleSize === 2 ? 'btn-primary' : 'btn-secondary'}" data-help-puzzle="2">2×2</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-secondary" id="help-btn-sample">Load Sample</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="help-btn-from-trainer">Use Current Cube</button>
             <button type="button" class="btn btn-sm btn-secondary" id="help-btn-reset-solved">Reset Solved</button>
           </div>
         </header>
@@ -265,7 +303,7 @@ export class HelpCubeManager {
 
   private init3DScene(): void {
     if (!this.previewViewportEl) return;
-    const cubeState = createCubeStateFromFaceNet(this.net);
+    const cubeState = this.createStateFromActiveNet();
     if (this.scene3d) {
       this.scene3d.setCubeState(cubeState);
       return;
@@ -279,6 +317,15 @@ export class HelpCubeManager {
   }
 
   private bindStaticListeners(): void {
+    this.container.querySelectorAll<HTMLButtonElement>('[data-help-puzzle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const size = Number(btn.dataset.helpPuzzle) as 2 | 3;
+        if (size === 2 || size === 3) {
+          this.setPuzzleSize(size);
+        }
+      });
+    });
+
     this.container.querySelectorAll<HTMLButtonElement>('[data-help-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.helpMode as 'upload' | 'webcam';
@@ -309,21 +356,23 @@ export class HelpCubeManager {
 
     this.container.querySelector('#help-btn-from-trainer')?.addEventListener('click', () => {
       const trainerCube = this.callbacks.getCurrentTrainerCube();
-      if (!trainerCube || trainerCube.size !== 3) {
-        toast.show('Switch the main Puzzle Trainer to 3x3 to import its state.');
+      if (!trainerCube || (trainerCube.size !== 2 && trainerCube.size !== 3)) {
+        toast.show('Switch the main Puzzle Trainer to 2x2 or 3x3 to import its state.');
         return;
       }
-      this.net = extractFaceNet(trainerCube);
+      if (trainerCube.size !== this.puzzleSize) {
+        this.puzzleSize = trainerCube.size as 2 | 3;
+      }
+      this.net = trainerCube.size === 2 ? extract2x2FaceNet(trainerCube) : extractFaceNet(trainerCube);
       this.capturedRgbByFace = {};
       FACE_ORDER.forEach((f) => this.capturedFaces.add(f));
-      this.renderUploadGrid();
-      this.render2DNet();
+      this.render();
       this.recomputeSolution(true);
-      toast.show('Imported current 3x3 Trainer state.');
+      toast.show(`Imported current ${trainerCube.size}x${trainerCube.size} Trainer state.`);
     });
 
     this.container.querySelector('#help-btn-reset-solved')?.addEventListener('click', () => {
-      this.net = createSolvedFaceNet();
+      this.net = this.puzzleSize === 2 ? createSolved2x2Net() : createSolvedFaceNet();
       this.capturedRgbByFace = {};
       FACE_ORDER.forEach((f) => this.capturedFaces.add(f));
       this.renderUploadGrid();
@@ -406,12 +455,12 @@ export class HelpCubeManager {
     });
 
     this.container.querySelector('#help-btn-open-trainer')?.addEventListener('click', () => {
-      const check = validateFaceNet(this.net);
+      const check = this.validateActiveNet();
       if (!check.valid) {
         toast.show('Fix sticker validation warnings before opening in Trainer.');
         return;
       }
-      const state = createCubeStateFromFaceNet(this.net);
+      const state = this.createStateFromActiveNet();
       this.callbacks.onOpenInTrainer(state);
     });
   }
@@ -435,7 +484,7 @@ export class HelpCubeManager {
             <span class="upload-color-tag">${meta.colorName} Center</span>
           </div>
           <div class="upload-slot-body">
-            <div class="upload-mini-grid">${miniCells}</div>
+            <div class="upload-mini-grid ${this.puzzleSize === 2 ? 'is-2x2' : ''}">${miniCells}</div>
             <span class="upload-slot-cta">${hasFace ? 'Replace Photo' : 'Upload Photo'}</span>
           </div>
           <span class="upload-slot-hint">${meta.holdHint}</span>
@@ -463,7 +512,8 @@ export class HelpCubeManager {
           img.naturalWidth || img.width,
           img.naturalHeight || img.height,
           0.72,
-          false
+          false,
+          this.puzzleSize
         );
         this.applyCapturedFaceSample(face, cellsRgb);
         toast.show(`Scanned ${FACE_LABELS[face].colorName} (${face}) face from photo.`);
@@ -477,20 +527,23 @@ export class HelpCubeManager {
     this.capturedRgbByFace[face] = cellsRgb;
     this.capturedFaces.add(face);
 
-    // Build center anchors from whatever faces have been RGB-sampled so far
-    const anchors: Partial<Record<Face, RgbColor>> = {};
-    FACE_ORDER.forEach((f) => {
-      const c = this.capturedRgbByFace[f];
-      if (c && c.length === 9) anchors[f] = c[4];
-    });
-
-    if (Object.keys(anchors).length >= 2) {
-      const reclass = reclassifyAllFacesWithCenters(this.capturedRgbByFace);
-      FACE_ORDER.forEach((f) => {
-        if (reclass[f]) this.net[f] = reclass[f]!;
-      });
+    if (this.puzzleSize === 2) {
+      this.net[face] = cellsRgb.map((rgb) => classifyRgbColor(rgb));
     } else {
-      this.net[face] = cellsRgb.map((rgb, i) => (i === 4 ? face : classifyRgbColor(rgb)));
+      const anchors: Partial<Record<Face, RgbColor>> = {};
+      FACE_ORDER.forEach((f) => {
+        const c = this.capturedRgbByFace[f];
+        if (c && c.length === 9) anchors[f] = c[4];
+      });
+
+      if (Object.keys(anchors).length >= 2) {
+        const reclass = reclassifyAllFacesWithCenters(this.capturedRgbByFace);
+        FACE_ORDER.forEach((f) => {
+          if (reclass[f]) this.net[f] = reclass[f]!;
+        });
+      } else {
+        this.net[face] = cellsRgb.map((rgb, i) => (i === 4 ? face : classifyRgbColor(rgb)));
+      }
     }
 
     this.renderUploadGrid();
@@ -541,13 +594,13 @@ export class HelpCubeManager {
         <div class="webcam-viewport-box">
           <video id="help-webcam-video" autoplay playsinline muted class="${this.mirrorWebcam ? 'is-mirrored' : ''}"></video>
           <div class="webcam-reticle" aria-hidden="true">
-            <div class="reticle-grid" id="help-reticle-grid">
-              ${Array.from({ length: 9 })
+            <div class="reticle-grid ${this.puzzleSize === 2 ? 'is-2x2' : ''}" id="help-reticle-grid">
+              ${Array.from({ length: this.puzzleSize * this.puzzleSize })
                 .map((_, idx) => `<div class="reticle-cell" data-reticle-idx="${idx}"><span class="reticle-dot"></span></div>`)
                 .join('')}
             </div>
           </div>
-          <div class="webcam-stability-badge" id="help-stability-badge">Align 3x3 face</div>
+          <div class="webcam-stability-badge" id="help-stability-badge">Align ${this.puzzleSize}x${this.puzzleSize} face</div>
         </div>
 
         <div class="webcam-controls-row">
@@ -653,13 +706,15 @@ export class HelpCubeManager {
         this.lastSampleTime = now;
         const w = this.videoEl.videoWidth || 640;
         const h = this.videoEl.videoHeight || 480;
-        const cellsRgb = sampleRgbFromMediaSource(this.videoEl, w, h, 0.72, this.mirrorWebcam);
+        const cellsRgb = sampleRgbFromMediaSource(this.videoEl, w, h, 0.72, this.mirrorWebcam, this.puzzleSize);
 
         const anchors: Partial<Record<Face, RgbColor>> = {};
-        FACE_ORDER.forEach((f) => {
-          const c = this.capturedRgbByFace[f];
-          if (c && c.length === 9) anchors[f] = c[4];
-        });
+        if (this.puzzleSize === 3) {
+          FACE_ORDER.forEach((f) => {
+            const c = this.capturedRgbByFace[f];
+            if (c && c.length === 9) anchors[f] = c[4];
+          });
+        }
 
         this.liveSampled = cellsRgb.map((rgb) =>
           classifyRgbColor(rgb, Object.keys(anchors).length >= 2 ? anchors : undefined)
@@ -710,7 +765,7 @@ export class HelpCubeManager {
     }
     const w = this.videoEl.videoWidth || 640;
     const h = this.videoEl.videoHeight || 480;
-    const cellsRgb = sampleRgbFromMediaSource(this.videoEl, w, h, 0.72, this.mirrorWebcam);
+    const cellsRgb = sampleRgbFromMediaSource(this.videoEl, w, h, 0.72, this.mirrorWebcam, this.puzzleSize);
     this.applyCapturedFaceSample(this.activeScanFace, cellsRgb);
     toast.show(`Captured ${FACE_LABELS[this.activeScanFace].colorName} (${this.activeScanFace}).`);
     if (advanceFace) {
@@ -755,7 +810,7 @@ export class HelpCubeManager {
     const renderFaceNet = (face: Face, areaClass: string) => {
       const cells = this.net[face]
         .map((c, idx) => {
-          const isCenter = idx === 4;
+          const isCenter = this.puzzleSize === 3 && idx === 4;
           return `
             <button
               type="button"
@@ -773,7 +828,7 @@ export class HelpCubeManager {
       return `
         <div class="help-net-face ${areaClass}">
           <span class="net-face-label">${face}</span>
-          <div class="net-face-grid">${cells}</div>
+          <div class="net-face-grid ${this.puzzleSize === 2 ? 'is-2x2' : ''}">${cells}</div>
         </div>
       `;
     };
@@ -793,7 +848,7 @@ export class HelpCubeManager {
       btn.addEventListener('click', () => {
         const face = btn.dataset.netFace as Face;
         const idx = Number(btn.dataset.netIdx);
-        if (!face || Number.isNaN(idx) || idx === 4) return;
+        if (!face || Number.isNaN(idx) || (this.puzzleSize === 3 && idx === 4)) return;
         this.net[face][idx] = this.activeBrush;
         this.capturedFaces.add(face);
         this.render2DNet();
@@ -805,7 +860,7 @@ export class HelpCubeManager {
 
   private recomputeSolution(resetStep: boolean): void {
     this.pausePlayback();
-    this.solveResult = solveCube3x3(this.net);
+    this.solveResult = this.solveActiveNet();
     if (resetStep) {
       this.currentStepIndex = 0;
     }
@@ -819,14 +874,14 @@ export class HelpCubeManager {
       } else if (this.solveResult.alreadySolved) {
         diagEl.innerHTML = `<div class="diag-pill is-ok">Cube is already solved! Load a scramble or scan a scrambled cube to see the guide.</div>`;
       } else {
-        diagEl.innerHTML = `<div class="diag-pill is-ok">Valid 3x3 cube verified — ready in <strong>${this.solveResult.moves.length} moves</strong> (${this.solveResult.stages.length} steps).</div>`;
+        diagEl.innerHTML = `<div class="diag-pill is-ok">Valid ${this.puzzleSize}x${this.puzzleSize} cube verified — ready in <strong>${this.solveResult.moves.length} moves</strong> (${this.solveResult.stages.length} steps).</div>`;
       }
     }
 
     if (this.solveResult.solvable) {
-      const state = createCubeStateFromFaceNet(this.net);
+      const state = this.createStateFromActiveNet();
       for (let i = 0; i < this.currentStepIndex; i++) {
-        const t = resolveTurn(this.solveResult.moves[i], undefined, 3);
+        const t = resolveTurn(this.solveResult.moves[i], undefined, this.puzzleSize);
         state.applyTurn(t.axis, t.layers, t.angle);
       }
       this.scene3d?.setCubeState(state);
@@ -867,7 +922,7 @@ export class HelpCubeManager {
 
     const activeIdx = Math.min(this.currentStepIndex, this.solveResult.moves.length - 1);
     const activeMove = this.solveResult.moves[activeIdx];
-    const gifMeta = getMoveGifMeta(activeMove);
+    const gifMeta = getMoveGifMeta(activeMove, this.puzzleSize);
     const isCompleted = this.currentStepIndex >= this.solveResult.moves.length;
 
     gifCardEl.innerHTML = `
@@ -954,9 +1009,9 @@ export class HelpCubeManager {
     const clamped = Math.max(0, Math.min(this.solveResult.moves.length, stepIndex));
     this.currentStepIndex = clamped;
 
-    const state = createCubeStateFromFaceNet(this.net);
+    const state = this.createStateFromActiveNet();
     for (let i = 0; i < clamped; i++) {
-      const t = resolveTurn(this.solveResult.moves[i], undefined, 3);
+      const t = resolveTurn(this.solveResult.moves[i], undefined, this.puzzleSize);
       state.applyTurn(t.axis, t.layers, t.angle);
     }
     this.scene3d?.setCubeState(state);

@@ -104,6 +104,36 @@ export function formatSolveTime(ms: number | null): string {
   return `${seconds}.${pad(hundredths)}s`;
 }
 
+function escapeCsvField(val: string): string {
+  if (val.includes(',') || val.includes('"') || val.includes('\n')) {
+    return `"${val.replace(/"/g, '""')}"`;
+  }
+  return val;
+}
+
+export function exportSessionCsv(records: SolveRecord[]): string {
+  const header = 'id,timestamp,puzzle,rawMs,effectiveMs,penalty,moves,mode,label';
+  const rows = records.map((r) => {
+    const eff = getEffectiveTimeMs(r);
+    return [
+      escapeCsvField(r.id),
+      new Date(r.timestamp).toISOString(),
+      escapeCsvField(r.puzzle),
+      String(r.rawMs),
+      eff === null ? 'DNF' : String(eff),
+      r.penalty,
+      String(r.moves),
+      r.mode,
+      escapeCsvField(r.label ?? ''),
+    ].join(',');
+  });
+  return [header, ...rows].join('\n');
+}
+
+export function exportSessionJson(records: SolveRecord[]): string {
+  return JSON.stringify(records, null, 2);
+}
+
 const STATS_STORAGE_KEY = 'eicube_solve_history_v1';
 const MAX_STORED_SOLVES = 120;
 
@@ -222,9 +252,15 @@ export class SessionStatsManager {
           </button>
         </div>
         <div class="modal-body" id="stats-modal-body"></div>
-        <div class="modal-footer">
-          <button type="button" id="btn-clear-puzzle-stats" class="btn btn-secondary">Clear Puzzle Solves</button>
-          <button type="button" id="btn-close-stats-done" class="btn btn-primary">Done</button>
+        <div class="modal-footer stats-modal-footer">
+          <div class="stats-export-bar">
+            <button type="button" id="btn-export-stats-csv" class="btn btn-sm btn-secondary">Export CSV</button>
+            <button type="button" id="btn-export-stats-json" class="btn btn-sm btn-secondary">Export JSON</button>
+          </div>
+          <div class="stats-footer-right">
+            <button type="button" id="btn-clear-puzzle-stats" class="btn btn-secondary">Clear Puzzle Solves</button>
+            <button type="button" id="btn-close-stats-done" class="btn btn-primary">Done</button>
+          </div>
         </div>
       </div>
     `;
@@ -236,9 +272,27 @@ export class SessionStatsManager {
     modal.querySelector('#btn-clear-puzzle-stats')?.addEventListener('click', () => {
       this.clearPuzzle(this.activeFilterPuzzle);
     });
+    modal.querySelector('#btn-export-stats-csv')?.addEventListener('click', () => {
+      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.1.0.csv', 'text/csv;charset=utf-8');
+    });
+    modal.querySelector('#btn-export-stats-json')?.addEventListener('click', () => {
+      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.1.0.json', 'application/json;charset=utf-8');
+    });
     modal.addEventListener('click', (e) => {
       if (e.target === modal) this.close();
     });
+  }
+
+  private triggerDownload(content: string, filename: string, mimeType: string): void {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 
   private renderModalBody(): void {
