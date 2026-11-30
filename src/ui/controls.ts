@@ -1302,6 +1302,7 @@ export class ControlsManager {
           });
 
           const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
+          soundEngine.playSolvedChime();
           toast.show(`Puzzle Solved in ${this.formatTime(finalMs)}${penaltyTag}!`);
 
           if (this.activeDrill) {
