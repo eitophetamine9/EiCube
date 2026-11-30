@@ -104,6 +104,36 @@ export function formatSolveTime(ms: number | null): string {
   return `${seconds}.${pad(hundredths)}s`;
 }
 
+function escapeCsvField(val: string): string {
+  if (val.includes(',') || val.includes('"') || val.includes('\n')) {
+    return `"${val.replace(/"/g, '""')}"`;
+  }
+  return val;
+}
+
+export function exportSessionCsv(records: SolveRecord[]): string {
+  const header = 'id,timestamp,puzzle,rawMs,effectiveMs,penalty,moves,mode,label';
+  const rows = records.map((r) => {
+    const eff = getEffectiveTimeMs(r);
+    return [
+      escapeCsvField(r.id),
+      new Date(r.timestamp).toISOString(),
+      escapeCsvField(r.puzzle),
+      String(r.rawMs),
+      eff === null ? 'DNF' : String(eff),
+      r.penalty,
+      String(r.moves),
+      r.mode,
+      escapeCsvField(r.label ?? ''),
+    ].join(',');
+  });
+  return [header, ...rows].join('\n');
+}
+
+export function exportSessionJson(records: SolveRecord[]): string {
+  return JSON.stringify(records, null, 2);
+}
+
 const STATS_STORAGE_KEY = 'eicube_solve_history_v1';
 const MAX_STORED_SOLVES = 120;
 
