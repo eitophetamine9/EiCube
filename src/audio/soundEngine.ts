@@ -3,7 +3,13 @@
  * Provides 3 tactile speedcube acoustic profiles with zero network asset latency.
  */
 
-export type TurnSoundProfile = 'magnetic' | 'clickyMagnet' | 'clack' | 'lubed';
+export type TurnSoundProfile =
+  | 'magnetic'
+  | 'clickyMagnet'
+  | 'clack'
+  | 'lubed'
+  | 'hollow'
+  | 'bearing';
 
 export interface TurnSoundMeta {
   id: TurnSoundProfile;
@@ -31,6 +37,16 @@ export const TURN_SOUND_PROFILES: Record<TurnSoundProfile, TurnSoundMeta> = {
     id: 'lubed',
     name: 'Soft Lubed',
     description: 'Damped cushioned silicone thock',
+  },
+  hollow: {
+    id: 'hollow',
+    name: 'Hollow Core',
+    description: 'Airy ABS corner-cutting cavity resonance',
+  },
+  bearing: {
+    id: 'bearing',
+    name: 'Ball-Bearing',
+    description: 'Crisp metallic detent tick suited for Pyraminx & 2x2',
   },
 };
 
@@ -204,6 +220,23 @@ export class SoundEngine {
       noiseGain.gain.setValueAtTime(0.001, now);
       noiseGain.gain.linearRampToValueAtTime(0.55 * gainScale, now + 0.002);
       noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+    } else if (profile === 'hollow') {
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1120, now);
+      filter.frequency.exponentialRampToValueAtTime(640, now + 0.036);
+      filter.Q.value = 2.4;
+
+      noiseGain.gain.setValueAtTime(0.001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.52 * gainScale, now + 0.003);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+    } else if (profile === 'bearing') {
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(2400, now);
+      filter.Q.value = 2.0;
+
+      noiseGain.gain.setValueAtTime(0.001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.58 * gainScale, now + 0.0015);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
     } else {
       // Soft lubed
       filter.type = 'lowpass';
@@ -257,6 +290,18 @@ export class SoundEngine {
       osc.frequency.exponentialRampToValueAtTime(180, now + 0.016);
       oscGain.gain.setValueAtTime(0.16 * gainScale, now);
       oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+    } else if (profile === 'hollow') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(310, now);
+      osc.frequency.exponentialRampToValueAtTime(145, now + 0.034);
+      oscGain.gain.setValueAtTime(0.32 * gainScale, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    } else if (profile === 'bearing') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1250, now);
+      osc.frequency.exponentialRampToValueAtTime(540, now + 0.012);
+      oscGain.gain.setValueAtTime(0.28 * gainScale, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.015);
     } else {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(195, now);
