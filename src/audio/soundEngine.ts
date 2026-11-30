@@ -52,6 +52,7 @@ export const TURN_SOUND_PROFILES: Record<TurnSoundProfile, TurnSoundMeta> = {
 
 const PROFILE_KEY = 'eicube_sfx_profile_v1';
 const VOLUME_KEY = 'eicube_sfx_volume_v1';
+const CHIME_KEY = 'eicube_sfx_chime_v1';
 const DEFAULT_VOLUME = 0.75;
 const MASTER_MAKEUP_GAIN = 2.45;
 
@@ -67,11 +68,13 @@ export class SoundEngine {
   private noiseBuffer: AudioBuffer | null = null;
   private profile: TurnSoundProfile;
   private volume: number;
+  private chimeEnabled: boolean;
   private lastPlayTimeMs: number = 0;
 
   constructor() {
     this.profile = this.loadProfile();
     this.volume = this.loadVolume();
+    this.chimeEnabled = this.loadChimeEnabled();
   }
 
   private loadProfile(): TurnSoundProfile {
@@ -94,6 +97,29 @@ export class SoundEngine {
       // Ignore storage read errors
     }
     return DEFAULT_VOLUME;
+  }
+
+  private loadChimeEnabled(): boolean {
+    try {
+      const saved = localStorage.getItem(CHIME_KEY);
+      if (saved !== null) return saved !== 'false';
+    } catch {
+      // Ignore storage read errors
+    }
+    return true;
+  }
+
+  public isChimeEnabled(): boolean {
+    return this.chimeEnabled;
+  }
+
+  public setChimeEnabled(enabled: boolean): void {
+    this.chimeEnabled = Boolean(enabled);
+    try {
+      localStorage.setItem(CHIME_KEY, String(this.chimeEnabled));
+    } catch {
+      // Ignore storage write errors
+    }
   }
 
   public getProfile(): TurnSoundProfile {
@@ -179,6 +205,30 @@ export class SoundEngine {
     const targetProfile = profile ?? this.profile;
     const gainScale = this.volume > 0.02 ? this.volume : 0.65;
     this.triggerSynth(targetProfile, gainScale);
+  }
+
+  public playSolvedChime(): void {
+    if (!this.chimeEnabled || this.volume <= 0.005) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const outputNode = this.masterGain ?? ctx.destination;
+    const notes = [523.25, 783.99]; // C5 -> G5
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + idx * 0.09;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.22 * this.volume, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+      osc.connect(gain);
+      gain.connect(outputNode);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
   }
 
   private triggerSynth(profile: TurnSoundProfile, gainScale: number): void {
