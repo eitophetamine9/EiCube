@@ -4820,6 +4820,27 @@ body.moves-glossary-body {
   gap: 8px;
 }
 
+.sfx-profiles-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sfx-chime-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tools-sfx-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .tools-schemes-pills {
   display: flex;
   flex-wrap: wrap;
