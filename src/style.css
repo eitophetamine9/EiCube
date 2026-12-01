@@ -4841,11 +4841,16 @@ body.moves-glossary-body {
   gap: 6px;
 }
 
+.tools-slider-row:has(#tools-sfx-slider) {
+  grid-column: 1 / -1;
+}
+
 .tools-sfx-profiles-wrap {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
 }
 
