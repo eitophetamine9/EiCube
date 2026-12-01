@@ -4903,6 +4903,23 @@ body.moves-glossary-body {
   gap: 8px;
 }
 
+.telemetry-pb-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-muted);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.telemetry-pb-pill.has-pb {
+  color: var(--accent-olive-dark);
+  border-color: rgba(101, 163, 13, 0.35);
+}
+
 .tools-schemes-pills {
   display: flex;
   flex-wrap: wrap;
