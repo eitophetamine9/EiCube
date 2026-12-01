@@ -280,7 +280,10 @@ export class ControlsManager {
               <div class="tools-sfx-profiles-wrap">
                 <div class="tools-sfx-profiles-head">
                   <span class="speed-label">SFX Profile</span>
-                  <button type="button" id="btn-tools-sfx-preview" class="btn btn-xs btn-secondary">Preview</button>
+                  <div class="tools-sfx-head-actions">
+                    <button type="button" id="btn-tools-sfx-chime" class="btn btn-xs ${soundEngine.isChimeEnabled() ? 'btn-primary' : 'btn-secondary'}" aria-pressed="${soundEngine.isChimeEnabled()}" title="Toggle solve-complete chime">Chime</button>
+                    <button type="button" id="btn-tools-sfx-preview" class="btn btn-xs btn-secondary">Preview</button>
+                  </div>
                 </div>
                 <div class="tools-sfx-profiles" role="group" aria-label="Turn Sound Profile">
                   ${(Object.keys(TURN_SOUND_PROFILES) as TurnSoundProfile[])
@@ -859,9 +862,16 @@ export class ControlsManager {
       const slider = this.container.querySelector<HTMLInputElement>('#tools-sfx-slider');
       const valEl = this.container.querySelector<HTMLElement>('#tools-sfx-val');
       const muteBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-mute');
+      const chimeBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-chime');
       if (slider) slider.value = String(pct);
       if (valEl) valEl.textContent = `${pct}%`;
       if (muteBtn) muteBtn.textContent = pct === 0 ? 'Unmute' : 'Mute';
+      if (chimeBtn) {
+        const chimeOn = soundEngine.isChimeEnabled();
+        chimeBtn.classList.toggle('btn-primary', chimeOn);
+        chimeBtn.classList.toggle('btn-secondary', !chimeOn);
+        chimeBtn.setAttribute('aria-pressed', String(chimeOn));
+      }
       this.container.querySelectorAll<HTMLButtonElement>('[data-tools-sfx]').forEach((b) => {
         const active = b.dataset.toolsSfx === prof;
         b.classList.toggle('btn-primary', active);
@@ -883,6 +893,14 @@ export class ControlsManager {
 
     this.container.querySelector('#btn-tools-sfx-preview')?.addEventListener('click', () => {
       soundEngine.preview();
+    });
+
+    this.container.querySelector('#btn-tools-sfx-chime')?.addEventListener('click', () => {
+      const next = !soundEngine.isChimeEnabled();
+      soundEngine.setChimeEnabled(next);
+      if (next) soundEngine.playSolvedChime();
+      syncToolsSfx();
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
     });
 
     let lastNonZeroVol = soundEngine.getVolume() > 0.05 ? soundEngine.getVolume() : 0.75;
