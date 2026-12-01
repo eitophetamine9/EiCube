@@ -184,8 +184,8 @@ export class ControlsManager {
 
           <!-- Quick Action Buttons -->
           <div class="top-action-buttons">
-            <button id="btn-scramble" class="btn btn-sm btn-scramble">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-scramble" class="btn btn-sm btn-scramble" title="Generate a WCA scramble for the active puzzle" aria-label="Generate Scramble">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="16 3 21 3 21 8"></polyline>
                 <line x1="4" y1="20" x2="21" y2="3"></line>
                 <polyline points="21 16 21 21 16 21"></polyline>
@@ -195,15 +195,15 @@ export class ControlsManager {
               Scramble
             </button>
 
-            <button id="btn-reset" class="btn btn-sm btn-secondary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-reset" class="btn btn-sm btn-secondary" title="Reset puzzle back to solved state" aria-label="Reset Puzzle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                 <path d="M3 3v5h5"></path>
               </svg>
               Reset
             </button>
 
-            <button id="btn-undo" class="btn btn-sm btn-secondary" title="Undo last move">
+            <button id="btn-undo" class="btn btn-sm btn-secondary" title="Undo the last executed move" aria-label="Undo Last Move">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 14 4 9l5-5"></path>
                 <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
