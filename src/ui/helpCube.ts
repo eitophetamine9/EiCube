@@ -222,7 +222,10 @@ export class HelpCubeManager {
                   <h3>2D Cube Net (Tap to Fix Stickers)</h3>
                   <p class="help-subnote">Pick a color brush below, then click any sticker (except centers) if lighting caused a misread.</p>
                 </div>
-                <span class="help-scan-count" id="help-scan-count">6 / 6 sides</span>
+                <div class="help-net-header-actions">
+                  <button type="button" class="btn btn-xs btn-secondary" id="help-btn-copy-net" title="Copy 2D net sticker string">Copy Net</button>
+                  <span class="help-scan-count" id="help-scan-count">6 / 6 sides</span>
+                </div>
               </div>
 
               <div class="help-brush-bar" role="group" aria-label="Sticker Color Brush">
@@ -248,7 +251,7 @@ export class HelpCubeManager {
               <span>Hold your physical cube: <strong>White on Top (U)</strong> · <strong>Green in Front (F)</strong></span>
               <div class="help-transfer-actions">
                 <button type="button" class="btn btn-xs btn-secondary" id="help-btn-copy-solution">Copy Moves</button>
-                <button type="button" class="btn btn-xs btn-primary" id="help-btn-open-trainer">Open in 3x3 Trainer</button>
+                <button type="button" class="btn btn-xs btn-primary" id="help-btn-open-trainer">Open in ${this.puzzleSize}x${this.puzzleSize} Trainer</button>
               </div>
             </div>
 
@@ -447,6 +450,16 @@ export class HelpCubeManager {
           this.startPlayback();
         }
       });
+    });
+
+    this.container.querySelector('#help-btn-copy-net')?.addEventListener('click', async () => {
+      const serialized = FACE_ORDER.map((f) => `${f}:${this.net[f].join('')}`).join(' ');
+      try {
+        await navigator.clipboard.writeText(serialized);
+        toast.show('Copied 2D net state to clipboard.');
+      } catch {
+        toast.show(serialized);
+      }
     });
 
     this.container.querySelector('#help-btn-copy-solution')?.addEventListener('click', async () => {
