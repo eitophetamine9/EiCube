@@ -4841,6 +4841,33 @@ body.moves-glossary-body {
   gap: 6px;
 }
 
+.tools-sfx-profiles-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tools-sfx-profiles-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tools-sfx-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tools-sfx-profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .tools-custom-scramble-row {
   display: flex;
   align-items: center;
