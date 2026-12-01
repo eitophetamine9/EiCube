@@ -560,6 +560,7 @@ export class SettingsManager {
             b.classList.toggle('is-active', b.dataset.sfxProfile === prof);
           });
           soundEngine.preview(prof);
+          window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
         }
       });
     });
@@ -581,14 +582,21 @@ export class SettingsManager {
       if ((e.target as HTMLInputElement).checked) {
         soundEngine.playSolvedChime();
       }
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
     });
 
     window.addEventListener('eicube-sfxchange', () => {
       const pct = Math.round(soundEngine.getVolume() * 100);
+      const prof = soundEngine.getProfile();
       const slider = modal.querySelector<HTMLInputElement>('#modal-sfx-volume');
       const label = modal.querySelector<HTMLElement>('#modal-sfx-vol-val');
+      const chimeChk = modal.querySelector<HTMLInputElement>('#modal-sfx-chime');
       if (slider) slider.value = String(pct);
       if (label) label.textContent = `${pct}%`;
+      if (chimeChk) chimeChk.checked = soundEngine.isChimeEnabled();
+      modal.querySelectorAll<HTMLButtonElement>('[data-sfx-profile]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.sfxProfile === prof);
+      });
     });
 
     window.addEventListener('eicube-themechange', (e) => {
