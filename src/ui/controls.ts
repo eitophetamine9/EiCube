@@ -9,7 +9,7 @@ import { DrillCaseSelection, DrillModal } from './drillModal';
 import { SmartCubeClient, isBluetoothSupported } from '../cube/smartCube';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
-import { soundEngine } from '../audio/soundEngine';
+import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -272,9 +272,25 @@ export class ControlsManager {
               <div class="tools-slider-row">
                 <label for="tools-sfx-slider" class="speed-label">Turn SFX</label>
                 <div class="tools-slider-input tools-sfx-input">
-                  <button type="button" id="btn-tools-sfx-mute" class="btn btn-xs btn-secondary" aria-label="Toggle SFX Mute">${soundEngine.getVolume() <= 0.01 ? 'Muted' : 'Mute'}</button>
+                  <button type="button" id="btn-tools-sfx-mute" class="btn btn-xs btn-secondary" aria-label="Toggle SFX Mute">${soundEngine.getVolume() <= 0.01 ? 'Unmute' : 'Mute'}</button>
                   <input type="range" id="tools-sfx-slider" min="0" max="100" step="5" value="${Math.round(soundEngine.getVolume() * 100)}" title="Turn SFX Volume" aria-label="Turn SFX Volume" />
                   <span id="tools-sfx-val" class="speed-val">${Math.round(soundEngine.getVolume() * 100)}%</span>
+                </div>
+              </div>
+              <div class="tools-sfx-profiles-wrap">
+                <div class="tools-sfx-profiles-head">
+                  <span class="speed-label">SFX Profile</span>
+                  <button type="button" id="btn-tools-sfx-preview" class="btn btn-xs btn-secondary">Preview</button>
+                </div>
+                <div class="tools-sfx-profiles" role="group" aria-label="Turn Sound Profile">
+                  ${(Object.keys(TURN_SOUND_PROFILES) as TurnSoundProfile[])
+                    .map(
+                      (id) =>
+                        `<button type="button" class="btn btn-xs ${
+                          soundEngine.getProfile() === id ? 'btn-primary' : 'btn-secondary'
+                        }" data-tools-sfx="${id}" title="${TURN_SOUND_PROFILES[id].description}">${TURN_SOUND_PROFILES[id].name}</button>`
+                    )
+                    .join('')}
                 </div>
               </div>
             </div>
@@ -839,13 +855,35 @@ export class ControlsManager {
 
     const syncToolsSfx = () => {
       const pct = Math.round(soundEngine.getVolume() * 100);
+      const prof = soundEngine.getProfile();
       const slider = this.container.querySelector<HTMLInputElement>('#tools-sfx-slider');
       const valEl = this.container.querySelector<HTMLElement>('#tools-sfx-val');
       const muteBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-mute');
       if (slider) slider.value = String(pct);
       if (valEl) valEl.textContent = `${pct}%`;
       if (muteBtn) muteBtn.textContent = pct === 0 ? 'Unmute' : 'Mute';
+      this.container.querySelectorAll<HTMLButtonElement>('[data-tools-sfx]').forEach((b) => {
+        const active = b.dataset.toolsSfx === prof;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-secondary', !active);
+      });
     };
+
+    this.container.querySelectorAll<HTMLButtonElement>('[data-tools-sfx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prof = btn.dataset.toolsSfx as TurnSoundProfile;
+        if (prof && prof in TURN_SOUND_PROFILES) {
+          soundEngine.setProfile(prof);
+          soundEngine.preview(prof);
+          syncToolsSfx();
+          window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+        }
+      });
+    });
+
+    this.container.querySelector('#btn-tools-sfx-preview')?.addEventListener('click', () => {
+      soundEngine.preview();
+    });
 
     let lastNonZeroVol = soundEngine.getVolume() > 0.05 ? soundEngine.getVolume() : 0.75;
     this.container.querySelector<HTMLInputElement>('#tools-sfx-slider')?.addEventListener('input', (e) => {
