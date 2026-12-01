@@ -179,6 +179,7 @@ export class ControlsManager {
               </button>
             </div>
             <span id="telemetry-moves-pill" class="telemetry-moves-pill">0 moves</span>
+            <span id="telemetry-pb-pill" class="telemetry-pb-pill" title="Best Single for active puzzle">PB --</span>
           </div>
 
           <!-- Quick Action Buttons -->
@@ -1629,14 +1630,20 @@ export class ControlsManager {
 
   private refreshStatsPill(): void {
     const btn = this.container.querySelector<HTMLButtonElement>('#btn-open-stats');
-    if (!btn) return;
     const summary = this.statsManager.getSummary(this.activePuzzle);
-    btn.textContent =
-      summary.ao5 !== null
-        ? `Session Stats (Ao5 ${formatSolveTime(summary.ao5)})`
-        : summary.count > 0
-          ? `Session Stats (${summary.count})`
-          : 'Session Stats';
+    if (btn) {
+      btn.textContent =
+        summary.ao5 !== null
+          ? `Session Stats (Ao5 ${formatSolveTime(summary.ao5)})`
+          : summary.count > 0
+            ? `Session Stats (${summary.count})`
+            : 'Session Stats';
+    }
+    const pbPill = this.container.querySelector<HTMLElement>('#telemetry-pb-pill');
+    if (pbPill) {
+      pbPill.textContent = summary.pb !== null ? `PB ${formatSolveTime(summary.pb)}` : 'PB --';
+      pbPill.classList.toggle('has-pb', summary.pb !== null);
+    }
   }
 
   private refreshBleUi(): void {
