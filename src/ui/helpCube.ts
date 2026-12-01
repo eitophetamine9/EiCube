@@ -53,13 +53,19 @@ const BRUSH_HEX: Record<Face, string> = {
   L: '#f97316',
 };
 
-const SAMPLE_SCRAMBLE = ['R', 'U', "R'", 'F', "D'", 'L', 'U2', "F'", 'R'];
+const SAMPLE_SCRAMBLES: string[][] = [
+  ['R', 'U', "R'", 'F', "D'", 'L', 'U2', "F'", 'R'],
+  ['F', 'R', 'U', "R'", "U'", "F'", 'L', 'D2', "B'"],
+  ['U2', 'R2', 'F2', 'L', "D'", 'R', "B'", 'U'],
+  ['L', 'F2', "R'", 'D', 'B2', "U'", 'R', "F'"],
+];
 
 export class HelpCubeManager {
   private container: HTMLElement;
   private callbacks: HelpCubeCallbacks;
 
   private puzzleSize: 2 | 3 = 3;
+  private sampleIndex: number = 0;
   private net: FaceStickersNet;
   private capturedFaces: Set<Face> = new Set();
   private capturedRgbByFace: Partial<Record<Face, RgbColor[]>> = {};
@@ -112,7 +118,8 @@ export class HelpCubeManager {
 
   private buildSampleScrambledNet(size: 2 | 3 = this.puzzleSize): FaceStickersNet {
     const cube = new CubeState(size);
-    const seq = size === 2 ? SAMPLE_SCRAMBLE.slice(0, 6) : SAMPLE_SCRAMBLE;
+    const chosen = SAMPLE_SCRAMBLES[this.sampleIndex % SAMPLE_SCRAMBLES.length];
+    const seq = size === 2 ? chosen.slice(0, 6) : chosen;
     for (const m of seq) {
       const turn = resolveTurn(m, undefined, size);
       cube.applyTurn(turn.axis, turn.layers, turn.angle);
@@ -345,13 +352,14 @@ export class HelpCubeManager {
     });
 
     this.container.querySelector('#help-btn-sample')?.addEventListener('click', () => {
+      this.sampleIndex = (this.sampleIndex + 1) % SAMPLE_SCRAMBLES.length;
       this.net = this.buildSampleScrambledNet();
       this.capturedRgbByFace = {};
       FACE_ORDER.forEach((f) => this.capturedFaces.add(f));
       this.renderUploadGrid();
       this.render2DNet();
       this.recomputeSolution(true);
-      toast.show('Loaded sample scrambled 3x3 cube.');
+      toast.show(`Loaded sample #${this.sampleIndex + 1} (${this.puzzleSize}x${this.puzzleSize}).`);
     });
 
     this.container.querySelector('#help-btn-from-trainer')?.addEventListener('click', () => {
