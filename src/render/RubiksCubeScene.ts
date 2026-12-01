@@ -133,6 +133,18 @@ export class RubiksCubeScene {
     this.onPointerUpBound = this.onPointerUp.bind(this);
 
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDownBound, { capture: true });
+    this.renderer.domElement.addEventListener('dblclick', (e) => {
+      const rect = this.renderer.domElement.getBoundingClientRect();
+      const pointer = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      this.raycaster.setFromCamera(pointer, this.camera);
+      const hits = this.raycaster.intersectObjects(this.cubeGroup.children, true);
+      if (hits.length === 0) {
+        this.resetCameraView();
+      }
+    });
     window.addEventListener('pointermove', this.onPointerMoveBound);
     window.addEventListener('pointerup', this.onPointerUpBound);
     window.addEventListener('pointercancel', this.onPointerUpBound);
