@@ -7,7 +7,7 @@ import { resolveTurn } from '../cube/moves';
 import { parseAlgorithm, invertAlgorithm } from '../cube/notation';
 import { generateScramble, parseCustomScramble } from '../cube/scramble';
 import { resolveCameraFaces } from '../cube/cameraResolver';
-import { CameraVectors, COLOR_SCHEMES } from '../cube/types';
+import { CameraVectors, COLOR_SCHEMES, APP_VERSION } from '../cube/types';
 import { GUIDE_DATA } from '../content/guideData';
 import { PyraminxState, generatePyraminxScramble } from '../cube/pyraminxState';
 import { OTHER_CUBES_GUIDES } from '../content/otherCubesData';
@@ -502,6 +502,7 @@ describe("Rubik's Cube Pure Logic", () => {
       'hollow',
       'bearing',
     ]);
+    expect(APP_VERSION).toBe('v1.1.0');
     expect(clampVolume(-0.25)).toBe(0);
     expect(clampVolume(1.75)).toBe(1);
     expect(clampVolume(0.42)).toBe(0.42);

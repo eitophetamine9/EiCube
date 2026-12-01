@@ -63,10 +63,10 @@ src/
 ├── ui/
 │   ├── theme.ts            # Daylight / Pine-Emerald Dark persistence and custom change events
 │   ├── matrixBackdrop.ts   # Dual-theme animated binary matrix background canvas
-│   ├── tabs.ts             # 4-way tab manager (Home, Puzzle, Learn Puzzles, Help with Cube)
+│   ├── tabs.ts             # 4-way tab manager (Home, Puzzle, Learn Puzzles, Assist with Puzzle)
 │   ├── landing.ts          # Zero-login editorial landing page (EiCube — 3D cubing in browser)
 │   ├── controls.ts         # Single-row trainer topbar, Choose Puzzle dropdown, Tools popover, Moves Pad
-│   ├── helpCube.ts         # Help with Cube physical 3x3 scanner, 3D playback & collapsible GIF guide
+│   ├── helpCube.ts         # Assist with Puzzle physical 3x3/2x2 scanner, 3D playback & GIF guide
 │   ├── sessionStats.ts     # LocalStorage solve history, Ao5/Ao12 calculation, stats modal
 │   ├── drillModal.ts       # Inverted setup OLL/PLL/PBL/Parity drill trainer modal
 │   ├── settings.ts         # Two-page Settings modal (General w/ Sun/Moon, SFX, Colors | Custom Keybinds)

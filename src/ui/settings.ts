@@ -1,5 +1,5 @@
 import { toast } from './toast';
-import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
+import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 
@@ -355,7 +355,7 @@ export class SettingsManager {
         <div class="modal-header">
           <div class="modal-header-left">
             <h2 id="settings-modal-title" class="modal-title">Studio Settings</h2>
-            <span class="modal-badge">v1.1.0</span>
+            <span class="modal-badge">${APP_VERSION}</span>
           </div>
           <button class="modal-close" aria-label="Close settings">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -560,6 +560,7 @@ export class SettingsManager {
             b.classList.toggle('is-active', b.dataset.sfxProfile === prof);
           });
           soundEngine.preview(prof);
+          window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
         }
       });
     });
@@ -581,14 +582,21 @@ export class SettingsManager {
       if ((e.target as HTMLInputElement).checked) {
         soundEngine.playSolvedChime();
       }
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
     });
 
     window.addEventListener('eicube-sfxchange', () => {
       const pct = Math.round(soundEngine.getVolume() * 100);
+      const prof = soundEngine.getProfile();
       const slider = modal.querySelector<HTMLInputElement>('#modal-sfx-volume');
       const label = modal.querySelector<HTMLElement>('#modal-sfx-vol-val');
+      const chimeChk = modal.querySelector<HTMLInputElement>('#modal-sfx-chime');
       if (slider) slider.value = String(pct);
       if (label) label.textContent = `${pct}%`;
+      if (chimeChk) chimeChk.checked = soundEngine.isChimeEnabled();
+      modal.querySelectorAll<HTMLButtonElement>('[data-sfx-profile]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.sfxProfile === prof);
+      });
     });
 
     window.addEventListener('eicube-themechange', (e) => {

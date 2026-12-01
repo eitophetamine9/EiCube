@@ -9,7 +9,7 @@ import { DrillCaseSelection, DrillModal } from './drillModal';
 import { SmartCubeClient, isBluetoothSupported } from '../cube/smartCube';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
-import { soundEngine } from '../audio/soundEngine';
+import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -179,12 +179,13 @@ export class ControlsManager {
               </button>
             </div>
             <span id="telemetry-moves-pill" class="telemetry-moves-pill">0 moves</span>
+            <span id="telemetry-pb-pill" class="telemetry-pb-pill" title="Best Single for active puzzle">PB --</span>
           </div>
 
           <!-- Quick Action Buttons -->
           <div class="top-action-buttons">
-            <button id="btn-scramble" class="btn btn-sm btn-scramble">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-scramble" class="btn btn-sm btn-scramble" title="Generate a WCA scramble for the active puzzle" aria-label="Generate Scramble">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="16 3 21 3 21 8"></polyline>
                 <line x1="4" y1="20" x2="21" y2="3"></line>
                 <polyline points="21 16 21 21 16 21"></polyline>
@@ -194,15 +195,15 @@ export class ControlsManager {
               Scramble
             </button>
 
-            <button id="btn-reset" class="btn btn-sm btn-secondary">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btn-reset" class="btn btn-sm btn-secondary" title="Reset puzzle back to solved state" aria-label="Reset Puzzle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                 <path d="M3 3v5h5"></path>
               </svg>
               Reset
             </button>
 
-            <button id="btn-undo" class="btn btn-sm btn-secondary" title="Undo last move">
+            <button id="btn-undo" class="btn btn-sm btn-secondary" title="Undo the last executed move" aria-label="Undo Last Move">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9 14 4 9l5-5"></path>
                 <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"></path>
@@ -272,9 +273,28 @@ export class ControlsManager {
               <div class="tools-slider-row">
                 <label for="tools-sfx-slider" class="speed-label">Turn SFX</label>
                 <div class="tools-slider-input tools-sfx-input">
-                  <button type="button" id="btn-tools-sfx-mute" class="btn btn-xs btn-secondary" aria-label="Toggle SFX Mute">${soundEngine.getVolume() <= 0.01 ? 'Muted' : 'Mute'}</button>
+                  <button type="button" id="btn-tools-sfx-mute" class="btn btn-xs btn-secondary" aria-label="Toggle SFX Mute">${soundEngine.getVolume() <= 0.01 ? 'Unmute' : 'Mute'}</button>
                   <input type="range" id="tools-sfx-slider" min="0" max="100" step="5" value="${Math.round(soundEngine.getVolume() * 100)}" title="Turn SFX Volume" aria-label="Turn SFX Volume" />
                   <span id="tools-sfx-val" class="speed-val">${Math.round(soundEngine.getVolume() * 100)}%</span>
+                </div>
+              </div>
+              <div class="tools-sfx-profiles-wrap">
+                <div class="tools-sfx-profiles-head">
+                  <span class="speed-label">SFX Profile</span>
+                  <div class="tools-sfx-head-actions">
+                    <button type="button" id="btn-tools-sfx-chime" class="btn btn-xs ${soundEngine.isChimeEnabled() ? 'btn-primary' : 'btn-secondary'}" aria-pressed="${soundEngine.isChimeEnabled()}" title="Toggle solve-complete chime">Chime</button>
+                    <button type="button" id="btn-tools-sfx-preview" class="btn btn-xs btn-secondary">Preview</button>
+                  </div>
+                </div>
+                <div class="tools-sfx-profiles" role="group" aria-label="Turn Sound Profile">
+                  ${(Object.keys(TURN_SOUND_PROFILES) as TurnSoundProfile[])
+                    .map(
+                      (id) =>
+                        `<button type="button" class="btn btn-xs ${
+                          soundEngine.getProfile() === id ? 'btn-primary' : 'btn-secondary'
+                        }" data-tools-sfx="${id}" title="${TURN_SOUND_PROFILES[id].description}">${TURN_SOUND_PROFILES[id].name}</button>`
+                    )
+                    .join('')}
                 </div>
               </div>
             </div>
@@ -839,13 +859,50 @@ export class ControlsManager {
 
     const syncToolsSfx = () => {
       const pct = Math.round(soundEngine.getVolume() * 100);
+      const prof = soundEngine.getProfile();
       const slider = this.container.querySelector<HTMLInputElement>('#tools-sfx-slider');
       const valEl = this.container.querySelector<HTMLElement>('#tools-sfx-val');
       const muteBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-mute');
+      const chimeBtn = this.container.querySelector<HTMLButtonElement>('#btn-tools-sfx-chime');
       if (slider) slider.value = String(pct);
       if (valEl) valEl.textContent = `${pct}%`;
       if (muteBtn) muteBtn.textContent = pct === 0 ? 'Unmute' : 'Mute';
+      if (chimeBtn) {
+        const chimeOn = soundEngine.isChimeEnabled();
+        chimeBtn.classList.toggle('btn-primary', chimeOn);
+        chimeBtn.classList.toggle('btn-secondary', !chimeOn);
+        chimeBtn.setAttribute('aria-pressed', String(chimeOn));
+      }
+      this.container.querySelectorAll<HTMLButtonElement>('[data-tools-sfx]').forEach((b) => {
+        const active = b.dataset.toolsSfx === prof;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-secondary', !active);
+      });
     };
+
+    this.container.querySelectorAll<HTMLButtonElement>('[data-tools-sfx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prof = btn.dataset.toolsSfx as TurnSoundProfile;
+        if (prof && prof in TURN_SOUND_PROFILES) {
+          soundEngine.setProfile(prof);
+          soundEngine.preview(prof);
+          syncToolsSfx();
+          window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+        }
+      });
+    });
+
+    this.container.querySelector('#btn-tools-sfx-preview')?.addEventListener('click', () => {
+      soundEngine.preview();
+    });
+
+    this.container.querySelector('#btn-tools-sfx-chime')?.addEventListener('click', () => {
+      const next = !soundEngine.isChimeEnabled();
+      soundEngine.setChimeEnabled(next);
+      if (next) soundEngine.playSolvedChime();
+      syncToolsSfx();
+      window.dispatchEvent(new CustomEvent('eicube-sfxchange'));
+    });
 
     let lastNonZeroVol = soundEngine.getVolume() > 0.05 ? soundEngine.getVolume() : 0.75;
     this.container.querySelector<HTMLInputElement>('#tools-sfx-slider')?.addEventListener('input', (e) => {
@@ -1573,14 +1630,20 @@ export class ControlsManager {
 
   private refreshStatsPill(): void {
     const btn = this.container.querySelector<HTMLButtonElement>('#btn-open-stats');
-    if (!btn) return;
     const summary = this.statsManager.getSummary(this.activePuzzle);
-    btn.textContent =
-      summary.ao5 !== null
-        ? `Session Stats (Ao5 ${formatSolveTime(summary.ao5)})`
-        : summary.count > 0
-          ? `Session Stats (${summary.count})`
-          : 'Session Stats';
+    if (btn) {
+      btn.textContent =
+        summary.ao5 !== null
+          ? `Session Stats (Ao5 ${formatSolveTime(summary.ao5)})`
+          : summary.count > 0
+            ? `Session Stats (${summary.count})`
+            : 'Session Stats';
+    }
+    const pbPill = this.container.querySelector<HTMLElement>('#telemetry-pb-pill');
+    if (pbPill) {
+      pbPill.textContent = summary.pb !== null ? `PB ${formatSolveTime(summary.pb)}` : 'PB --';
+      pbPill.classList.toggle('has-pb', summary.pb !== null);
+    }
   }
 
   private refreshBleUi(): void {

@@ -1,6 +1,6 @@
 import { CubeState } from '../cube/CubeState';
 import { RubiksCubeScene } from '../render/RubiksCubeScene';
-import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
+import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { parseAlgorithm } from '../cube/notation';
 import { TrainerPuzzleType } from './controls';
 import { TabId } from './tabs';
@@ -46,7 +46,7 @@ export class LandingPageManager {
             <div class="landing-hero-copy">
               <div class="landing-eyebrow">
                 <span class="landing-eyebrow-dot" aria-hidden="true"></span>
-                <span>ZERO-LOGIN SPEEDSOLVING STUDIO // v1.0.4</span>
+                <span>ZERO-LOGIN SPEEDSOLVING STUDIO // ${APP_VERSION}</span>
               </div>
               <h1 id="landing-hero-title" class="landing-title">
                 EiCube
@@ -67,6 +67,9 @@ export class LandingPageManager {
                 <a class="btn btn-secondary btn-landing-cta" href="./moves.html">
                   <span>Explore Move GIFs</span>
                 </a>
+                <button type="button" class="btn btn-secondary btn-landing-cta" id="btn-landing-assist">
+                  <span>Assist with Puzzle</span>
+                </button>
               </div>
 
               <dl class="landing-meta-strip" aria-label="Studio specifications">
@@ -218,10 +221,11 @@ export class LandingPageManager {
           <div class="landing-wrap landing-footer-inner">
             <div class="landing-footer-brand">
               <strong>EiCube</strong>
-              <span>Browser 3D Puzzle Trainer • Version 1.0.3</span>
+              <span>Browser 3D Puzzle Trainer • ${APP_VERSION}</span>
             </div>
             <div class="landing-footer-links">
               <button type="button" class="btn-text-sm" id="btn-landing-footer-learn">Learn Puzzles</button>
+              <button type="button" class="btn-text-sm" id="btn-landing-footer-assist">Assist with Puzzle</button>
               <a class="btn-text-sm" href="./moves.html">Move Glossary GIFs</a>
               <a class="btn-text-sm" href="https://github.com/eitophetamine9/EiCube" target="_blank" rel="noopener noreferrer">GitHub</a>
             </div>
@@ -240,6 +244,14 @@ export class LandingPageManager {
 
     document.getElementById('btn-landing-footer-learn')?.addEventListener('click', () => {
       this.callbacks.onNavigateTab('learn');
+    });
+
+    document.getElementById('btn-landing-assist')?.addEventListener('click', () => {
+      this.callbacks.onNavigateTab('help');
+    });
+
+    document.getElementById('btn-landing-footer-assist')?.addEventListener('click', () => {
+      this.callbacks.onNavigateTab('help');
     });
 
     this.container.querySelectorAll<HTMLButtonElement>('[data-launch-puzzle]').forEach((btn) => {

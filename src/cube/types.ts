@@ -1,3 +1,5 @@
+export const APP_VERSION = 'v1.1.0';
+
 export type Face = 'U' | 'D' | 'F' | 'B' | 'R' | 'L';
 
 export type Axis = 'x' | 'y' | 'z';

@@ -35,19 +35,19 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 ## What's New in Current Version?
 
 > [!NOTE]
-> **v1.1.0** overhauls EiCube's Web Audio engine with a `DynamicsCompressorNode` + `2.45x` master gain boost, adds **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** sound profiles, adds quick mute/volume controls and a solve-complete chime, introduces **Custom Scramble Input & Shareable `?scramble=` URLs**, **JSON/CSV Session Stats Export**, and **2x2 Support** inside `Help with Cube`.
+> **v1.1.0** overhauls EiCube's Web Audio engine with a `DynamicsCompressorNode` + `2.45x` master gain boost, adds **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** sound profiles, brings all 6 SFX profiles + Solve Chime + Mute/Volume directly into the main studio **Tools** popover, introduces **Custom Scramble Input & Shareable `?scramble=` URLs**, **JSON/CSV Session Stats Export**, **2x2 Support** inside **Assist with Puzzle**, and live **PB** telemetry.
 
-- **Boosted Turn Audio & 6 Speedcubing SFX Profiles (`v1.1.0`)**: Routed `SoundEngine` (`src/audio/soundEngine.ts`) through a `DynamicsCompressorNode` limiter and `2.45x` master gain (`DEFAULT_VOLUME = 0.75`), added **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** profiles, a toggleable **Solve Complete Chime**, and a quick **Mute / Volume** slider inside the Trainer `Tools` popover.
-- **Custom Scramble Input & Shareable Links (`v1.1.0`)**: Enter any custom scramble in the `Tools` popover, copy a shareable `?puzzle=...&scramble=...` URL directly from the scramble banner, and auto-apply shared scrambles on load.
+- **Boosted Turn Audio & 6 Speedcubing SFX Profiles (`v1.1.0`)**: Routed `SoundEngine` (`src/audio/soundEngine.ts`) through a `DynamicsCompressorNode` limiter and `2.45x` master gain (`DEFAULT_VOLUME = 0.75`), added **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** profiles, a toggleable **Solve Complete Chime**, and quick **SFX Profile**, **Chime**, **Preview**, and **Mute / Volume** controls inside the main studio `Tools` popover.
+- **Custom Scramble Input, Live PB Pill & Shareable Links (`v1.1.0`)**: Enter any custom scramble in the `Tools` popover, copy a shareable `?puzzle=...&scramble=...` URL directly from the scramble banner, view your active puzzle's **PB** pill in the topbar, and double-click the empty 3D stage to reset camera view.
 - **Session Stats Export (`v1.1.0`)**: Export your recorded solve history as **CSV** (`eicube-stats-v1.1.0.csv`) or **JSON** (`eicube-stats-v1.1.0.json`) from the Session Stats modal.
-- **2x2 Support in `Help with Cube` (`v1.1.0`)**: Switch between **3x3** and **2x2** in `Help with Cube` (`src/cube/solver2x2.ts`) for 2x2 photo/webcam scanning, 2x2 parity validation, optimal `{U, R, F}` solving, and `2x2_*.gif` move spotlights.
+- **2x2 & 3x3 Support in `Assist with Puzzle` (`v1.1.0`)**: Switch between **3x3** and **2x2** in `Assist with Puzzle` (`src/cube/solver2x2.ts`) for 2x2/3x3 photo or consent-gated webcam scanning, parity validation, solving guides, `2x2_*.gif` / 3x3 move spotlights, sample scramble cycling, and **Copy Net**.
 
 ---
 
 ## Core Features
 
 - **Multi-Puzzle 3D Studio (`3x3`, `2x2`, `4x4`, `Pyraminx`)**: Interactive Three.js trainer with camera-relative kinematics, unconstrained X/Y/Z `SphereArcballControls` inspection, configurable drag sensitivity (`0.5x`–`5.0x`), and a single `Choose Puzzle` dropdown.
-- **Physical Cube Scanner & Step-by-Step 3D Solver (`Help with Cube`)**: Scan via 6-side image upload or local-only consent-gated webcam detection, validate parity, and follow beginner-stage instructions with animated move GIFs.
+- **Physical Cube Scanner & Step-by-Step 3D Solver (`Assist with Puzzle`)**: Scan via 6-side image upload or local-only consent-gated webcam detection, validate parity, and follow beginner-stage instructions with animated move GIFs.
 - **Speedcubing Turn SFX, Colorways & Custom Keybinds**: Two-page Settings (`General` | `Custom Keybinds` grouped by puzzle), Web Audio speedcube sound synthesis (`Magnetic Snap`, `Crisp Clack`, `Soft Lubed`) with volume slider, and 5 real-life cube finishes (`Classic Black Bezel`, `Stickerless Bright`, `Primary Internals`, `Macaron Pastel`, `Carbon Contrast`).
 - **WCA 15s Inspection, Ao5 / Ao12 Stats & Algorithm Drills**: Competition countdown with 8s/12s audio cues, `+2` / `DNF` penalties, persistent session history, inverted OLL/PLL/PBL/Parity drills, and WebBLE Smart Cube support (GAN / Giiker / Moyu).
 - **Learn Puzzles & Move Notation Glossary**: Guided 3x3, 2x2, 4x4, and Pyraminx tutorials with embedded YouTube chapters, looping move `.gif` previews, and one-click "Try on puzzle" playback.
@@ -101,10 +101,10 @@ src/
 ├── ui/
 │   ├── theme.ts            # Polar Light / Pine-Emerald Dark theme switcher with custom events
 │   ├── matrixBackdrop.ts   # Dual-theme binary rain canvas backdrop respecting reduced motion
-│   ├── tabs.ts             # 4-way tab manager (Home, Puzzle, Learn Puzzles, Help with Cube)
+│   ├── tabs.ts             # 4-way tab manager (Home, Puzzle, Learn Puzzles, Assist with Puzzle)
 │   ├── landing.ts          # Zero-login editorial landing page (EiCube — 3D cubing in browser)
 │   ├── controls.ts         # Single-row trainer topbar, Choose Puzzle dropdown, Tools drawer, Moves Pad
-│   ├── helpCube.ts         # Help with Cube scanner (6-side upload & consent-gated webcam) + 3D guide
+│   ├── helpCube.ts         # Assist with Puzzle scanner (6-side upload & consent-gated webcam) + 3D guide
 │   ├── sessionStats.ts     # Persistent solve history, Ao5/Ao12 calculation, +2/DNF stats modal
 │   ├── drillModal.ts       # Inverted OLL/PLL/PBL/Parity algorithm drill selector
 │   ├── settings.ts         # Two-page Settings modal (General w/ Sun/Moon, SFX, Colors | Custom Keybinds)

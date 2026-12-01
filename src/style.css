@@ -4841,6 +4841,38 @@ body.moves-glossary-body {
   gap: 6px;
 }
 
+.tools-slider-row:has(#tools-sfx-slider) {
+  grid-column: 1 / -1;
+}
+
+.tools-sfx-profiles-wrap {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tools-sfx-profiles-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tools-sfx-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tools-sfx-profiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .tools-custom-scramble-row {
   display: flex;
   align-items: center;
@@ -4874,6 +4906,23 @@ body.moves-glossary-body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.telemetry-pb-pill {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-muted);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.telemetry-pb-pill.has-pb {
+  color: var(--accent-olive-dark);
+  border-color: rgba(101, 163, 13, 0.35);
 }
 
 .tools-schemes-pills {
@@ -5270,6 +5319,22 @@ body.moves-glossary-body {
   justify-content: space-between;
   align-items: flex-start;
   gap: 8px;
+}
+
+.help-net-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.tools-sfx-profiles button:focus-visible,
+.tools-schemes-pills button:focus-visible,
+.help-mode-tab:focus-visible,
+.btn-picker:focus-visible,
+.help-move-chip:focus-visible {
+  outline: 2px solid var(--accent-olive);
+  outline-offset: 2px;
 }
 
 .help-net-header h3 {

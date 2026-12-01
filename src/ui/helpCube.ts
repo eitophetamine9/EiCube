@@ -53,13 +53,19 @@ const BRUSH_HEX: Record<Face, string> = {
   L: '#f97316',
 };
 
-const SAMPLE_SCRAMBLE = ['R', 'U', "R'", 'F', "D'", 'L', 'U2', "F'", 'R'];
+const SAMPLE_SCRAMBLES: string[][] = [
+  ['R', 'U', "R'", 'F', "D'", 'L', 'U2', "F'", 'R'],
+  ['F', 'R', 'U', "R'", "U'", "F'", 'L', 'D2', "B'"],
+  ['U2', 'R2', 'F2', 'L', "D'", 'R', "B'", 'U'],
+  ['L', 'F2', "R'", 'D', 'B2', "U'", 'R', "F'"],
+];
 
 export class HelpCubeManager {
   private container: HTMLElement;
   private callbacks: HelpCubeCallbacks;
 
   private puzzleSize: 2 | 3 = 3;
+  private sampleIndex: number = 0;
   private net: FaceStickersNet;
   private capturedFaces: Set<Face> = new Set();
   private capturedRgbByFace: Partial<Record<Face, RgbColor[]>> = {};
@@ -112,7 +118,8 @@ export class HelpCubeManager {
 
   private buildSampleScrambledNet(size: 2 | 3 = this.puzzleSize): FaceStickersNet {
     const cube = new CubeState(size);
-    const seq = size === 2 ? SAMPLE_SCRAMBLE.slice(0, 6) : SAMPLE_SCRAMBLE;
+    const chosen = SAMPLE_SCRAMBLES[this.sampleIndex % SAMPLE_SCRAMBLES.length];
+    const seq = size === 2 ? chosen.slice(0, 6) : chosen;
     for (const m of seq) {
       const turn = resolveTurn(m, undefined, size);
       cube.applyTurn(turn.axis, turn.layers, turn.angle);
@@ -168,7 +175,7 @@ export class HelpCubeManager {
         <header class="help-cube-hero">
           <div class="help-hero-copy">
             <span class="help-kicker">Physical ${this.puzzleSize}x${this.puzzleSize} Scanner & Visual Solver</span>
-            <h2>Help with Cube</h2>
+            <h2>Assist with Puzzle</h2>
             <p>Upload photos of all 6 sides or scan live with your camera (with your consent), preview your exact physical cube in 3D, and follow the step-by-step guide with move GIFs.</p>
           </div>
           <div class="help-preset-actions">
@@ -215,7 +222,10 @@ export class HelpCubeManager {
                   <h3>2D Cube Net (Tap to Fix Stickers)</h3>
                   <p class="help-subnote">Pick a color brush below, then click any sticker (except centers) if lighting caused a misread.</p>
                 </div>
-                <span class="help-scan-count" id="help-scan-count">6 / 6 sides</span>
+                <div class="help-net-header-actions">
+                  <button type="button" class="btn btn-xs btn-secondary" id="help-btn-copy-net" title="Copy 2D net sticker string">Copy Net</button>
+                  <span class="help-scan-count" id="help-scan-count">6 / 6 sides</span>
+                </div>
               </div>
 
               <div class="help-brush-bar" role="group" aria-label="Sticker Color Brush">
@@ -241,7 +251,7 @@ export class HelpCubeManager {
               <span>Hold your physical cube: <strong>White on Top (U)</strong> · <strong>Green in Front (F)</strong></span>
               <div class="help-transfer-actions">
                 <button type="button" class="btn btn-xs btn-secondary" id="help-btn-copy-solution">Copy Moves</button>
-                <button type="button" class="btn btn-xs btn-primary" id="help-btn-open-trainer">Open in 3x3 Trainer</button>
+                <button type="button" class="btn btn-xs btn-primary" id="help-btn-open-trainer">Open in ${this.puzzleSize}x${this.puzzleSize} Trainer</button>
               </div>
             </div>
 
@@ -345,13 +355,14 @@ export class HelpCubeManager {
     });
 
     this.container.querySelector('#help-btn-sample')?.addEventListener('click', () => {
+      this.sampleIndex = (this.sampleIndex + 1) % SAMPLE_SCRAMBLES.length;
       this.net = this.buildSampleScrambledNet();
       this.capturedRgbByFace = {};
       FACE_ORDER.forEach((f) => this.capturedFaces.add(f));
       this.renderUploadGrid();
       this.render2DNet();
       this.recomputeSolution(true);
-      toast.show('Loaded sample scrambled 3x3 cube.');
+      toast.show(`Loaded sample #${this.sampleIndex + 1} (${this.puzzleSize}x${this.puzzleSize}).`);
     });
 
     this.container.querySelector('#help-btn-from-trainer')?.addEventListener('click', () => {
@@ -439,6 +450,16 @@ export class HelpCubeManager {
           this.startPlayback();
         }
       });
+    });
+
+    this.container.querySelector('#help-btn-copy-net')?.addEventListener('click', async () => {
+      const serialized = FACE_ORDER.map((f) => `${f}:${this.net[f].join('')}`).join(' ');
+      try {
+        await navigator.clipboard.writeText(serialized);
+        toast.show('Copied 2D net state to clipboard.');
+      } catch {
+        toast.show(serialized);
+      }
     });
 
     this.container.querySelector('#help-btn-copy-solution')?.addEventListener('click', async () => {
