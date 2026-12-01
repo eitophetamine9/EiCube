@@ -168,7 +168,7 @@ export class HelpCubeManager {
         <header class="help-cube-hero">
           <div class="help-hero-copy">
             <span class="help-kicker">Physical ${this.puzzleSize}x${this.puzzleSize} Scanner & Visual Solver</span>
-            <h2>Help with Cube</h2>
+            <h2>Assist with Puzzle</h2>
             <p>Upload photos of all 6 sides or scan live with your camera (with your consent), preview your exact physical cube in 3D, and follow the step-by-step guide with move GIFs.</p>
           </div>
           <div class="help-preset-actions">
