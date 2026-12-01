@@ -1,6 +1,6 @@
 import { CubeState } from '../cube/CubeState';
 import { RubiksCubeScene } from '../render/RubiksCubeScene';
-import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
+import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { parseAlgorithm } from '../cube/notation';
 import { TrainerPuzzleType } from './controls';
 import { TabId } from './tabs';
@@ -46,7 +46,7 @@ export class LandingPageManager {
             <div class="landing-hero-copy">
               <div class="landing-eyebrow">
                 <span class="landing-eyebrow-dot" aria-hidden="true"></span>
-                <span>ZERO-LOGIN SPEEDSOLVING STUDIO // v1.0.4</span>
+                <span>ZERO-LOGIN SPEEDSOLVING STUDIO // ${APP_VERSION}</span>
               </div>
               <h1 id="landing-hero-title" class="landing-title">
                 EiCube

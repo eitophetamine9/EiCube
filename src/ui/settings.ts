@@ -1,5 +1,5 @@
 import { toast } from './toast';
-import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
+import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 
@@ -355,7 +355,7 @@ export class SettingsManager {
         <div class="modal-header">
           <div class="modal-header-left">
             <h2 id="settings-modal-title" class="modal-title">Studio Settings</h2>
-            <span class="modal-badge">v1.1.0</span>
+            <span class="modal-badge">${APP_VERSION}</span>
           </div>
           <button class="modal-close" aria-label="Close settings">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
