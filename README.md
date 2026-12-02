@@ -1,7 +1,7 @@
 <h1 align="center">EiCube</h1>
 
 <p align="center">
-  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/Release-v1.1.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.1.0" /></a>
+  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/Release-v1.2.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.2.0" /></a>
   <a href="https://eicube.vercel.app"><img src="https://img.shields.io/badge/Deployment-Vercel-black?style=flat&logo=vercel&logoColor=white" alt="Live Deployment" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://threejs.org/"><img src="https://img.shields.io/badge/Three.js-000000?style=flat&logo=three.js&logoColor=white" alt="Three.js" /></a>
@@ -27,7 +27,7 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 
 - **Live Production App**: [https://eicube.vercel.app](https://eicube.vercel.app)
 - **Technical Documentation**: [DOCUMENTATION.md](DOCUMENTATION.md)
-- **GitHub Release**: [Release v1.1.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.1.0)
+- **GitHub Release**: [Release v1.2.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.2.0)
 - **Source Repository**: [https://github.com/eitophetamine9/EiCube](https://github.com/eitophetamine9/EiCube)
 
 ---
@@ -35,12 +35,12 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 ## What's New in Current Version?
 
 > [!NOTE]
-> **v1.1.0** overhauls EiCube's Web Audio engine with a `DynamicsCompressorNode` + `2.45x` master gain boost, adds **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** sound profiles, brings all 6 SFX profiles + Solve Chime + Mute/Volume directly into the main studio **Tools** popover, introduces **Custom Scramble Input & Shareable `?scramble=` URLs**, **JSON/CSV Session Stats Export**, **2x2 Support** inside **Assist with Puzzle**, and live **PB** telemetry.
+> **v1.2.0** combines **Solver Depth & Training Precision**, **Physical Timer & Smart Cube Ergonomics**, and a **Low-End Device Performance Pass**: Two-Look CFOP mode in `Assist with Puzzle`, named session buckets (`Main`, `One-Handed`, `Drills`) with **Avg TPS** & **Retry Scramble**, WCA hold-Spacebar physical timer mode, Smart Cube topbar health pill, expanded 4x4 parity & Pyraminx L4E drills, and idle WebGL/canvas pause + lazy `Assist with Puzzle` mounting.
 
-- **Boosted Turn Audio & 6 Speedcubing SFX Profiles (`v1.1.0`)**: Routed `SoundEngine` (`src/audio/soundEngine.ts`) through a `DynamicsCompressorNode` limiter and `2.45x` master gain (`DEFAULT_VOLUME = 0.75`), added **Clicky Magnet**, **Hollow Core**, and **Ball-Bearing** profiles, a toggleable **Solve Complete Chime**, and quick **SFX Profile**, **Chime**, **Preview**, and **Mute / Volume** controls inside the main studio `Tools` popover.
-- **Custom Scramble Input, Live PB Pill & Shareable Links (`v1.1.0`)**: Enter any custom scramble in the `Tools` popover, copy a shareable `?puzzle=...&scramble=...` URL directly from the scramble banner, view your active puzzle's **PB** pill in the topbar, and double-click the empty 3D stage to reset camera view.
-- **Session Stats Export (`v1.1.0`)**: Export your recorded solve history as **CSV** (`eicube-stats-v1.1.0.csv`) or **JSON** (`eicube-stats-v1.1.0.json`) from the Session Stats modal.
-- **2x2 & 3x3 Support in `Assist with Puzzle` (`v1.1.0`)**: Switch between **3x3** and **2x2** in `Assist with Puzzle` (`src/cube/solver2x2.ts`) for 2x2/3x3 photo or consent-gated webcam scanning, parity validation, solving guides, `2x2_*.gif` / 3x3 move spotlights, sample scramble cycling, and **Copy Net**.
+- **Low-End Device Performance Pass (`v1.2.0`)**: Pauses inactive `RubiksCubeScene` / `PyraminxScene` and hidden `MatrixBackdrop` loops, renders 3D viewports on-demand when idle, and lazy-mounts `Assist with Puzzle` on first tab visit.
+- **Two-Look CFOP Mode in `Assist with Puzzle` (`v1.2.0`)**: Switch between **Beginner LBL** and **Two-Look CFOP** (`solveCube3x3(net, 'cfop2look')`) for shorter last-layer solutions using Sune/Anti-Sune OCLL and T/Y/Ua/Ub-Perm PLL.
+- **Named Session Buckets, Scramble Replay & Avg TPS (`v1.2.0`)**: Separate `Main`, `One-Handed`, and `Drills` sessions in `sessionStats.ts`, track average TPS, and click **Retry** on any recorded solve to replay its exact scramble.
+- **WCA Hold-Spacebar Timer, Smart Cube Health & Expanded Drills (`v1.2.0`)**: Hold `Space` until green (`300ms`) to time physical solves, view live `BLE` turn telemetry in the Trainer bar, and drill extra 4x4 Yau parity & Pyraminx L4E cases.
 
 ---
 
@@ -113,7 +113,7 @@ src/
 │   ├── guideRenderer.ts    # Learn Puzzles guide with embedded videos and inline looping move GIFs
 │   └── toast.ts            # Notification and toast alert manager
 ├── tests/
-│   └── cube.test.ts        # Vitest suite (25 tests: puzzles, 3x3/2x2 solvers, SFX, scramble, export)
+│   └── cube.test.ts        # Vitest suite (26 tests: puzzles, CFOP/2x2 solvers, sessions, TPS, drills)
 ├── main.ts                 # Application entry point, URL deep-link handler, and tab orchestration
 ├── movesPage.ts            # Dedicated animated Move Notation Glossary page controller
 └── style.css               # Daylight & Pine-Emerald Matrix design system, responsive dock, and modals
