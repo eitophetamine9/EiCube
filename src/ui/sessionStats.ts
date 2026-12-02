@@ -165,20 +165,50 @@ export function exportSessionJson(records: SolveRecord[]): string {
 }
 
 const STATS_STORAGE_KEY = 'eicube_solve_history_v1';
+const ACTIVE_SESSION_STORAGE_KEY = 'eicube_active_session_v1';
 const MAX_STORED_SOLVES = 120;
 
 export class SessionStatsManager {
   private records: SolveRecord[] = [];
   private modalEl: HTMLElement | null = null;
   private activeFilterPuzzle: string = '3x3';
+  private activeSession: string = 'Main';
   private onChange?: () => void;
+  private onReplayScramble?: (puzzle: string, scramble: string) => void;
 
-  constructor(onChange?: () => void) {
+  constructor(onChange?: () => void, onReplayScramble?: (puzzle: string, scramble: string) => void) {
     this.onChange = onChange;
+    this.onReplayScramble = onReplayScramble;
     this.records = this.load();
+    this.activeSession = this.loadActiveSession();
     if (typeof document !== 'undefined') {
       this.createModal();
     }
+  }
+
+  private loadActiveSession(): string {
+    try {
+      const saved = localStorage.getItem(ACTIVE_SESSION_STORAGE_KEY);
+      if (saved && (SESSION_BUCKETS as readonly string[]).includes(saved)) return saved;
+    } catch {
+      // Ignore
+    }
+    return 'Main';
+  }
+
+  public getActiveSession(): string {
+    return this.activeSession;
+  }
+
+  public setActiveSession(session: string): void {
+    this.activeSession = session;
+    try {
+      localStorage.setItem(ACTIVE_SESSION_STORAGE_KEY, session);
+    } catch {
+      // Ignore
+    }
+    this.onChange?.();
+    this.renderModalBody();
   }
 
   private load(): SolveRecord[] {
@@ -206,6 +236,7 @@ export class SessionStatsManager {
   public addSolve(entry: Omit<SolveRecord, 'id' | 'timestamp'>): SolveRecord {
     const rec: SolveRecord = {
       ...entry,
+      session: entry.session ?? this.activeSession,
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       timestamp: Date.now(),
     };
@@ -219,7 +250,7 @@ export class SessionStatsManager {
   }
 
   public getSummary(puzzle: string): PuzzleStatsSummary {
-    return summarizePuzzleStats(this.records, puzzle);
+    return summarizePuzzleStats(this.records, puzzle, this.activeSession);
   }
 
   public setPenalty(id: string, penalty: SolvePenalty): void {
@@ -303,10 +334,10 @@ export class SessionStatsManager {
       this.clearPuzzle(this.activeFilterPuzzle);
     });
     modal.querySelector('#btn-export-stats-csv')?.addEventListener('click', () => {
-      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.1.0.csv', 'text/csv;charset=utf-8');
+      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.2.0.csv', 'text/csv;charset=utf-8');
     });
     modal.querySelector('#btn-export-stats-json')?.addEventListener('click', () => {
-      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.1.0.json', 'application/json;charset=utf-8');
+      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.2.0.json', 'application/json;charset=utf-8');
     });
     modal.addEventListener('click', (e) => {
       if (e.target === modal) this.close();
@@ -331,21 +362,33 @@ export class SessionStatsManager {
 
     const puzzles = ['3x3', '2x2', '4x4', 'pyraminx'];
     const summary = this.getSummary(this.activeFilterPuzzle);
-    const filtered = this.records.filter((r) => r.puzzle === this.activeFilterPuzzle);
+    const filtered = this.records.filter(
+      (r) => r.puzzle === this.activeFilterPuzzle && (r.session ?? 'Main') === this.activeSession
+    );
 
     body.innerHTML = `
-      <div class="stats-filter-row" role="tablist" aria-label="Filter solves by puzzle">
-        ${puzzles
-          .map(
-            (p) =>
-              `<button type="button" class="btn btn-sm ${
-                p === this.activeFilterPuzzle ? 'btn-primary' : 'btn-secondary'
-              }" data-stats-puzzle="${p}">${p === 'pyraminx' ? 'Pyraminx' : p}</button>`
-          )
-          .join('')}
+      <div class="stats-filter-toolbar">
+        <div class="stats-filter-row" role="tablist" aria-label="Filter solves by puzzle">
+          ${puzzles
+            .map(
+              (p) =>
+                `<button type="button" class="btn btn-sm ${
+                  p === this.activeFilterPuzzle ? 'btn-primary' : 'btn-secondary'
+                }" data-stats-puzzle="${p}">${p === 'pyraminx' ? 'Pyraminx' : p}</button>`
+            )
+            .join('')}
+        </div>
+        <div class="stats-session-row" role="group" aria-label="Active Session Bucket">
+          ${SESSION_BUCKETS.map(
+            (s) =>
+              `<button type="button" class="btn btn-xs ${
+                s === this.activeSession ? 'btn-primary' : 'btn-secondary'
+              }" data-stats-session="${s}">${s}</button>`
+          ).join('')}
+        </div>
       </div>
 
-      <div class="stats-kpi-grid">
+      <div class="stats-kpi-grid stats-kpi-grid-5">
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Best Single (PB)</span>
           <strong class="stats-kpi-val">${summary.pb !== null ? formatSolveTime(summary.pb) : '--'}</strong>
@@ -359,8 +402,12 @@ export class SessionStatsManager {
           <strong class="stats-kpi-val">${summary.ao12 !== null ? formatSolveTime(summary.ao12) : '--'}</strong>
         </div>
         <div class="stats-kpi-card">
-          <span class="stats-kpi-label">Session Mean (${summary.count})</span>
+          <span class="stats-kpi-label">Mean (${summary.count})</span>
           <strong class="stats-kpi-val">${summary.mean !== null ? formatSolveTime(summary.mean) : '--'}</strong>
+        </div>
+        <div class="stats-kpi-card">
+          <span class="stats-kpi-label">Avg TPS</span>
+          <strong class="stats-kpi-val">${summary.avgTps !== null ? `${summary.avgTps.toFixed(1)}` : '--'}</strong>
         </div>
       </div>
 
@@ -397,6 +444,11 @@ export class SessionStatsManager {
                           <td>${rec.mode === 'drill' ? rec.label || 'Drill' : 'Free Solve'}</td>
                           <td>${rec.moves} (${tps} TPS)</td>
                           <td class="stats-row-actions">
+                            ${
+                              rec.scramble
+                                ? `<button type="button" class="btn-tag-mini btn-tag-replay" data-stat-replay="${rec.id}" title="Retry this scramble">Retry</button>`
+                                : ''
+                            }
                             <button type="button" class="btn-tag-mini ${rec.penalty === '+2' ? 'is-active' : ''}" data-stat-pen="+2" data-stat-id="${rec.id}">+2</button>
                             <button type="button" class="btn-tag-mini ${rec.penalty === 'DNF' ? 'is-active' : ''}" data-stat-pen="DNF" data-stat-id="${rec.id}">DNF</button>
                             <button type="button" class="btn-tag-mini" data-stat-del="${rec.id}" aria-label="Delete solve">Del</button>
@@ -417,6 +469,24 @@ export class SessionStatsManager {
         if (p) {
           this.activeFilterPuzzle = p;
           this.renderModalBody();
+        }
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-stats-session]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = btn.dataset.statsSession;
+        if (s) this.setActiveSession(s);
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-stat-replay]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.statReplay;
+        const rec = this.records.find((r) => r.id === id);
+        if (rec?.scramble) {
+          this.close();
+          this.onReplayScramble?.(rec.puzzle, rec.scramble);
         }
       });
     });
