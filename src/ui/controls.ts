@@ -193,6 +193,7 @@ export class ControlsManager {
             </div>
             <span id="telemetry-moves-pill" class="telemetry-moves-pill">0 moves</span>
             <span id="telemetry-pb-pill" class="telemetry-pb-pill" title="Best Single for active puzzle">PB --</span>
+            <span id="ble-topbar-pill" class="ble-topbar-pill" style="display: none;" title="Smart Cube WebBLE link">BLE</span>
           </div>
 
           <!-- Quick Action Buttons -->
@@ -1753,6 +1754,17 @@ export class ControlsManager {
     }
     if (connectBtn) connectBtn.style.display = status.connected ? 'none' : 'inline-flex';
     if (disconnectBtn) disconnectBtn.style.display = status.connected ? 'inline-flex' : 'none';
+
+    const topPill = this.container.querySelector<HTMLElement>('#ble-topbar-pill');
+    if (topPill) {
+      const showPill = status.connected || status.turnsReceived > 0;
+      topPill.style.display = showPill ? 'inline-flex' : 'none';
+      topPill.textContent = status.connected
+        ? `BLE · ${status.turnsReceived}`
+        : `Virtual BLE · ${status.turnsReceived}`;
+      topPill.classList.toggle('is-active', status.signalQuality === 'active');
+    }
+
     this.refreshToolsIndicator();
   }
 
