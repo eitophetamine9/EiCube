@@ -26,6 +26,7 @@ export class MatrixBackdrop {
 
   private onResizeBound: () => void;
   private onThemeChangeBound: () => void;
+  private onVisibilityChangeBound: () => void;
 
   constructor(canvasId: string = 'matrix-bg-canvas') {
     let existing = document.getElementById(canvasId) as HTMLCanvasElement | null;
@@ -63,6 +64,16 @@ export class MatrixBackdrop {
 
     window.addEventListener('resize', this.onResizeBound);
     window.addEventListener('eicube-themechange', this.onThemeChangeBound);
+
+    this.onVisibilityChangeBound = () => {
+      if (this.reducedMotion) return;
+      if (document.hidden) {
+        this.stop();
+      } else {
+        this.start();
+      }
+    };
+    document.addEventListener('visibilitychange', this.onVisibilityChangeBound);
 
     this.resize();
     if (this.reducedMotion) {
@@ -188,6 +199,7 @@ export class MatrixBackdrop {
 
   public dispose(): void {
     this.stop();
+    document.removeEventListener('visibilitychange', this.onVisibilityChangeBound);
     window.removeEventListener('resize', this.onResizeBound);
     window.removeEventListener('eicube-themechange', this.onThemeChangeBound);
   }
