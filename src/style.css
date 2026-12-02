@@ -4939,6 +4939,17 @@ body.moves-glossary-body {
   color: var(--accent-olive-dark);
 }
 
+.drill-case-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.drill-case-top .speedcube-category-chip {
+  flex-shrink: 0;
+}
+
 .telemetry-pb-pill {
   font-family: var(--font-mono);
   font-size: 0.72rem;
