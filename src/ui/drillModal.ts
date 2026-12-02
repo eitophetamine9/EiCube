@@ -9,6 +9,45 @@ export interface DrillCaseSelection {
   solutionMoves: string[];
 }
 
+export const EXTRA_DRILL_CASES: Partial<Record<TrainerPuzzleType, SpeedcubeAlgorithmItem[]>> = {
+  '4x4': [
+    {
+      id: '4x4-pll-adj-swap',
+      name: '4x4 Adjacent Corner-Edge Parity',
+      category: 'PLL Parity',
+      notation: '2R2 U2 2R2 Uw2 2R2 2U2',
+      description: 'Swaps two opposite dedge pairs on the last layer without disturbing solved F2L.',
+      recognition: 'Two adjacent edges look solved while the remaining two edges are swapped.',
+    },
+    {
+      id: '4x4-oll-pure-flip',
+      name: '4x4 Single Dedge Flip (Lucas Parity)',
+      category: 'OLL Parity',
+      notation: "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'",
+      description: 'Pure single dedge orientation flip for 4x4 last layer.',
+      recognition: 'Odd number of oriented yellow edges (1 or 3) on the top cross.',
+    },
+  ],
+  pyraminx: [
+    {
+      id: 'pyra-l4e-cw',
+      name: 'L4E 3-Edge Cycle CW',
+      category: 'L4E',
+      notation: "R U R' U R U R'",
+      description: 'Cycles three top-layer edges clockwise while keeping the V solved.',
+      recognition: 'Bottom V is complete; 3 remaining edges need a clockwise cycle.',
+    },
+    {
+      id: 'pyra-l4e-flip',
+      name: 'L4E Double Edge Flip',
+      category: 'L4E',
+      notation: "R' L R L' U L' U' L",
+      description: 'Flips two top-front edges in place using Sledge + Left insert.',
+      recognition: 'Two top edges are in their home slots but flipped backwards.',
+    },
+  ],
+};
+
 /**
  * Expands and inverts an algorithm string into setup moves (to scramble into the case)
  * and forward solution moves.
@@ -108,6 +147,11 @@ export class DrillModal {
 
     const puzzles: TrainerPuzzleType[] = ['3x3', '2x2', '4x4', 'pyraminx'];
     const section = ADVANCED_SPEEDCUBING_DATA[this.activePuzzle];
+    const existingIds = new Set(section.algorithms.map((a) => a.id));
+    const combinedAlgorithms = [
+      ...section.algorithms,
+      ...(EXTRA_DRILL_CASES[this.activePuzzle] ?? []).filter((a) => !existingIds.has(a.id)),
+    ];
 
     body.innerHTML = `
       <p class="modal-intro">
@@ -125,7 +169,7 @@ export class DrillModal {
       </div>
 
       <div class="drill-cases-grid">
-        ${section.algorithms
+        ${combinedAlgorithms
           .map(
             (alg) => `
           <div class="drill-case-card">
@@ -158,7 +202,7 @@ export class DrillModal {
     body.querySelectorAll<HTMLButtonElement>('[data-drill-start]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const algId = btn.dataset.drillStart;
-        const item = section.algorithms.find((a) => a.id === algId);
+        const item = combinedAlgorithms.find((a) => a.id === algId);
         if (!item) return;
         const { setupMoves, solutionMoves } = buildDrillMoves(this.activePuzzle, item.notation);
         this.close();

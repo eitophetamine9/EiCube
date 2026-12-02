@@ -1264,7 +1264,7 @@ export class ControlsManager {
 
     const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
     const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
-    this.currentScramble = parsed.normalized;
+    this.currentScramble = scramble;
     if (banner && notation) {
       notation.textContent = scramble;
       banner.style.display = 'flex';
