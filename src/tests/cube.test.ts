@@ -15,7 +15,8 @@ import { PUZZLE_VIDEOS } from '../content/videoData';
 import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '../ui/settings';
 import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson } from '../ui/sessionStats';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
-import { buildDrillMoves } from '../ui/drillModal';
+import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
+import { SmartCubeClient } from '../cube/smartCube';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
 import * as THREE from 'three';
 import {
@@ -502,7 +503,7 @@ describe("Rubik's Cube Pure Logic", () => {
       'hollow',
       'bearing',
     ]);
-    expect(APP_VERSION).toBe('v1.1.0');
+    expect(APP_VERSION).toBe('v1.2.0');
     expect(clampVolume(-0.25)).toBe(0);
     expect(clampVolume(1.75)).toBe(1);
     expect(clampVolume(0.42)).toBe(0.42);
@@ -649,6 +650,53 @@ describe("Rubik's Cube Pure Logic", () => {
       }
       expect(rt2.isSolved(false)).toBe(true);
     }
+  });
+
+  it('solves 25 random 3x3 scrambles in Two-Look CFOP mode, filters session buckets, and validates extra drills & SmartCube health', () => {
+    for (let s = 0; s < 25; s++) {
+      const scr = generateScramble(20, 3).split(' ');
+      const c = new CubeState(3);
+      for (const m of scr) {
+        const t = resolveTurn(m, undefined, 3);
+        c.applyTurn(t.axis, t.layers, t.angle);
+      }
+      const net = extractFaceNet(c);
+      const cfopRes = solveCube3x3(net, 'cfop2look');
+      expect(cfopRes.solvable).toBe(true);
+      expect(cfopRes.stages.length).toBeGreaterThan(0);
+
+      const rt = createCubeStateFromFaceNet(net);
+      for (const m of cfopRes.moves) {
+        const t = resolveTurn(m, undefined, 3);
+        rt.applyTurn(t.axis, t.layers, t.angle);
+      }
+      expect(rt.isSolved(true)).toBe(true);
+    }
+
+    const bucketed: SolveRecord[] = [
+      { id: 'a', timestamp: 1, puzzle: '3x3', rawMs: 10000, penalty: 'OK', moves: 50, mode: 'free', session: 'Main' },
+      { id: 'b', timestamp: 2, puzzle: '3x3', rawMs: 20000, penalty: 'OK', moves: 40, mode: 'free', session: 'One-Handed' },
+    ];
+    const mainSum = summarizePuzzleStats(bucketed, '3x3', 'Main');
+    expect(mainSum.count).toBe(1);
+    expect(mainSum.avgTps).toBe(5);
+    expect(mainSum.avgMoves).toBe(50);
+
+    const ohSum = summarizePuzzleStats(bucketed, '3x3', 'One-Handed');
+    expect(ohSum.count).toBe(1);
+    expect(ohSum.avgTps).toBe(2);
+
+    for (const item of EXTRA_DRILL_CASES['4x4'] ?? []) {
+      const d = buildDrillMoves('4x4', item.notation);
+      expect(d.setupMoves.length).toBeGreaterThan(0);
+      expect(d.solutionMoves.length).toBeGreaterThan(0);
+    }
+
+    const ble = new SmartCubeClient(() => {}, () => {});
+    expect(ble.getStatus().signalQuality).toBe('offline');
+    ble.triggerVirtualTurn();
+    expect(ble.getStatus().signalQuality).toBe('active');
+    expect(ble.getStatus().lastTurnAt).not.toBeNull();
   });
 });
 
