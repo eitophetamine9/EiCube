@@ -1,4 +1,6 @@
 export type SolvePenalty = 'OK' | '+2' | 'DNF';
+export const SESSION_BUCKETS = ['Main', 'One-Handed', 'Drills'] as const;
+export type SessionBucket = (typeof SESSION_BUCKETS)[number] | string;
 
 export interface SolveRecord {
   id: string;
@@ -9,6 +11,8 @@ export interface SolveRecord {
   moves: number;
   mode: 'free' | 'drill';
   label?: string;
+  scramble?: string;
+  session?: string;
 }
 
 export interface PuzzleStatsSummary {
@@ -17,6 +21,8 @@ export interface PuzzleStatsSummary {
   mean: number | null;
   ao5: number | null;
   ao12: number | null;
+  avgTps: number | null;
+  avgMoves: number | null;
 }
 
 /**
@@ -112,19 +118,21 @@ function escapeCsvField(val: string): string {
 }
 
 export function exportSessionCsv(records: SolveRecord[]): string {
-  const header = 'id,timestamp,puzzle,rawMs,effectiveMs,penalty,moves,mode,label';
+  const header = 'id,timestamp,puzzle,session,rawMs,effectiveMs,penalty,moves,mode,label,scramble';
   const rows = records.map((r) => {
     const eff = getEffectiveTimeMs(r);
     return [
       escapeCsvField(r.id),
       new Date(r.timestamp).toISOString(),
       escapeCsvField(r.puzzle),
+      escapeCsvField(r.session ?? 'Main'),
       String(r.rawMs),
       eff === null ? 'DNF' : String(eff),
       r.penalty,
       String(r.moves),
       r.mode,
       escapeCsvField(r.label ?? ''),
+      escapeCsvField(r.scramble ?? ''),
     ].join(',');
   });
   return [header, ...rows].join('\n');
