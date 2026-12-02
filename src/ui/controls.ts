@@ -22,6 +22,7 @@ export class ControlsManager {
   private smartCube: SmartCubeClient;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMoveGroup: string = 'faces';
+  private currentScramble: string = '';
   private onPuzzleChange?: (puzzle: TrainerPuzzleType) => void;
   private onExecuteMoveDirect?: (move: string, isScramble?: boolean) => void;
   private onSpeedChange?: (speedMs: number) => void;
@@ -65,9 +66,17 @@ export class ControlsManager {
     this.onExecuteMoveDirect = callbacks?.onExecuteMoveDirect;
     this.onSpeedChange = callbacks?.onSpeedChange;
 
-    this.statsManager = new SessionStatsManager(() => {
-      this.refreshStatsPill();
-    });
+    this.statsManager = new SessionStatsManager(
+      () => {
+        this.refreshStatsPill();
+      },
+      (puzzle, scramble) => {
+        if (puzzle !== this.activePuzzle && (puzzle === '3x3' || puzzle === '2x2' || puzzle === '4x4' || puzzle === 'pyraminx')) {
+          this.setTrainerPuzzle(puzzle);
+        }
+        this.applyCustomScramble(scramble);
+      }
+    );
 
     this.drillModal = new DrillModal((selection) => {
       this.startDrillCase(selection);
@@ -1255,6 +1264,7 @@ export class ControlsManager {
 
     const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
     const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
+    this.currentScramble = scramble;
     if (banner && notation) {
       notation.textContent = scramble;
       banner.style.display = 'flex';
@@ -1291,6 +1301,7 @@ export class ControlsManager {
 
     const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
     const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
+    this.currentScramble = scramble;
     if (banner && notation) {
       notation.textContent = parsed.normalized;
       banner.style.display = 'flex';
@@ -1320,6 +1331,7 @@ export class ControlsManager {
     this.stopTimer();
     this.resetTimer();
     this.isAwaitingFirstMoveAfterScramble = false;
+    this.currentScramble = '';
     this.activeDrill = null;
     this.refreshDrillBanner();
     this.refreshHintBanner();
@@ -1441,6 +1453,7 @@ export class ControlsManager {
             moves: this.moveHistory.length,
             mode,
             label,
+            scramble: this.currentScramble || undefined,
           });
 
           const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
