@@ -4908,6 +4908,84 @@ body.moves-glossary-body {
   gap: 8px;
 }
 
+.stats-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.stats-session-row {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface-muted);
+}
+
+.stats-kpi-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .stats-kpi-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.btn-tag-replay {
+  border-color: rgba(101, 163, 13, 0.4);
+  color: var(--accent-olive-dark);
+}
+
+.drill-case-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.drill-case-top .speedcube-category-chip {
+  flex-shrink: 0;
+}
+
+.timer-box.is-holding {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+
+.timer-box.is-holding .timer-display {
+  color: #f59e0b;
+}
+
+.timer-box.is-ready {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.38);
+}
+
+.timer-box.is-ready .timer-display {
+  color: #22c55e;
+}
+
+.ble-topbar-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+  color: #0284c7;
+  white-space: nowrap;
+}
+
+.ble-topbar-pill.is-active {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--accent-olive-dark);
+}
+
 .telemetry-pb-pill {
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -5587,6 +5665,23 @@ body.moves-glossary-body {
 
 .help-guide-body.is-open {
   display: flex;
+}
+
+.help-solver-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.help-solver-mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
 }
 
 .help-gif-spotlight {

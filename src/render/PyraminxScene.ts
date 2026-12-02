@@ -59,6 +59,12 @@ export class PyraminxScene {
   private allPieces: THREE.Group[] = []; // flat list of all 36 piece groups
   private stickerMeshes: THREE.Mesh[][] = []; // [faceIndex][stickerIndex]
   private isDestroyed: boolean = false;
+  private isActive: boolean = true;
+  private needsRender: boolean = true;
+  private rafId: number | null = null;
+  private prevCamPos: THREE.Vector3 = new THREE.Vector3();
+  private prevCamQuat: THREE.Quaternion = new THREE.Quaternion();
+  private onVisibilityChangeBound: () => void;
   private lastTime: number = 0;
   private resizeObserver: ResizeObserver;
   private onSolvedChange?: (isSolved: boolean) => void;
@@ -146,9 +152,18 @@ export class PyraminxScene {
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(this.container);
 
+    this.onVisibilityChangeBound = () => {
+      if (!document.hidden && this.isActive && !this.isDestroyed && this.rafId === null) {
+        this.lastTime = performance.now();
+        this.needsRender = true;
+        this.rafId = requestAnimationFrame(this.animate);
+      }
+    };
+    document.addEventListener('visibilitychange', this.onVisibilityChangeBound);
+
     this.lastTime = performance.now();
     this.animate = this.animate.bind(this);
-    requestAnimationFrame(this.animate);
+    this.rafId = requestAnimationFrame(this.animate);
   }
 
   private setupLighting(): void {
@@ -820,8 +835,25 @@ export class PyraminxScene {
     this.updateCameraDistance();
   }
 
+  public setActive(active: boolean): void {
+    this.isActive = active;
+    if (active && !this.isDestroyed && !document.hidden) {
+      this.needsRender = true;
+      if (this.rafId === null) {
+        this.lastTime = performance.now();
+        this.rafId = requestAnimationFrame(this.animate);
+      }
+    } else if (!active && this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
   private animate(time: number): void {
-    if (this.isDestroyed) return;
+    if (this.isDestroyed || !this.isActive || document.hidden) {
+      this.rafId = null;
+      return;
+    }
 
     const delta = Math.min(time - this.lastTime, 100);
     this.lastTime = time;
@@ -838,12 +870,23 @@ export class PyraminxScene {
         const eased = this.easeInOutCubic(this.animProgress);
         this.pivotGroup.quaternion.setFromAxisAngle(this.activeAxis, this.activeAngle * eased);
       }
+      this.needsRender = true;
     } else if (this.queue.length > 0) {
       this.startNextMove();
+      this.needsRender = true;
     }
 
-    this.renderer.render(this.scene, this.camera);
-    requestAnimationFrame(this.animate);
+    const camMoved =
+      this.prevCamPos.distanceToSquared(this.camera.position) > 1e-8 ||
+      Math.abs(this.prevCamQuat.dot(this.camera.quaternion)) < 0.9999999;
+
+    if (this.needsRender || this.activeMove !== null || camMoved) {
+      this.renderer.render(this.scene, this.camera);
+      this.prevCamPos.copy(this.camera.position);
+      this.prevCamQuat.copy(this.camera.quaternion);
+      this.needsRender = false;
+    }
+    this.rafId = requestAnimationFrame(this.animate);
   }
 
   public resetCameraView(): void {
@@ -853,10 +896,16 @@ export class PyraminxScene {
     this.controls.target.set(0, 0, 0);
     this.controls.stopInertia();
     this.updateCameraDistance();
+    this.needsRender = true;
   }
 
   dispose(): void {
     this.isDestroyed = true;
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    document.removeEventListener('visibilitychange', this.onVisibilityChangeBound);
     this.resizeObserver.disconnect();
     this.controls.dispose();
 

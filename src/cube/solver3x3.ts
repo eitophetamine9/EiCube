@@ -2,6 +2,8 @@ import { Face } from './types';
 import { CubeState, FACE_NET_SLOTS, FaceStickersNet, createCubeStateFromFaceNet } from './CubeState';
 import { resolveTurn } from './moves';
 
+export type Solver3x3Mode = 'beginner' | 'cfop2look';
+
 export interface SolveStage {
   id: string;
   title: string;
@@ -826,9 +828,142 @@ function twistYellowCornersAndFinish(startArr: Face[]): { arr: Face[]; moves: st
 }
 
 /**
- * Solves any valid 3x3 FaceStickersNet into beginner-friendly stages + simplified move sequence.
+ * Two-Look OLL (Look 2): Orients all 4 Yellow (D) corners into a solid D face
+ * using 1-2 rotated Sune / Anti-Sune algorithms.
  */
-export function solveCube3x3(net: FaceStickersNet): SolveResult {
+function solveCfopOllCorners(startArr: Face[]): { arr: Face[]; moves: string[] } {
+  const isDOriented = (a: Face[]) => [9, 10, 11, 12, 13, 14, 15, 16, 17].every((i) => a[i] === 'D');
+  if (isDOriented(startArr)) return { arr: startArr, moves: [] };
+
+  const suneD = ['L', 'D', "L'", 'D', 'L', 'D2', "L'"];
+  const antiSuneD = ['L', 'D2', "L'", "D'", 'L', "D'", "L'"];
+  const ocllAlgs = [suneD, antiSuneD];
+  const dSpins = [[], ['D'], ["D'"], ['D2']];
+
+  // Try 1-alg OCLL first
+  for (const dPre of dSpins) {
+    for (let rot = 0; rot < 4; rot++) {
+      for (const baseAlg of ocllAlgs) {
+        const seq = [...dPre, ...rotateSeqY(baseAlg, rot)];
+        const after = applySeqArr(startArr, seq);
+        if (isDOriented(after)) return { arr: after, moves: seq };
+      }
+    }
+  }
+
+  // Try 2-alg OCLL (covers H, Pi, U, T, L cases)
+  for (const d1 of dSpins) {
+    for (let r1 = 0; r1 < 4; r1++) {
+      for (const a1 of ocllAlgs) {
+        const seq1 = [...d1, ...rotateSeqY(a1, r1)];
+        const mid = applySeqArr(startArr, seq1);
+        for (const d2 of dSpins) {
+          for (let r2 = 0; r2 < 4; r2++) {
+            for (const a2 of ocllAlgs) {
+              const seq2 = [...d2, ...rotateSeqY(a2, r2)];
+              const after = applySeqArr(mid, seq2);
+              if (isDOriented(after)) return { arr: after, moves: [...seq1, ...seq2] };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { arr: startArr, moves: [] };
+}
+
+/**
+ * Two-Look PLL (Look 1): Permutes all 4 D corners into solved relative order
+ * using at most one T-Perm or Y-Perm on D.
+ */
+function solveCfopPllCorners(startArr: Face[]): { arr: Face[]; moves: string[] } {
+  // Corners are relatively aligned if for some D spin, all 4 D corner side stickers match F/R/B/L
+  const cornersAlignedWithSpin = (a: Face[]) => {
+    for (const dSpin of [[], ['D'], ["D'"], ['D2']]) {
+      const t = applySeqArr(a, dSpin);
+      const ok =
+        t[stickerIdx('F', 6)] === 'F' && t[stickerIdx('F', 8)] === 'F' &&
+        t[stickerIdx('R', 6)] === 'R' && t[stickerIdx('R', 8)] === 'R' &&
+        t[stickerIdx('B', 6)] === 'B' && t[stickerIdx('B', 8)] === 'B' &&
+        t[stickerIdx('L', 6)] === 'L' && t[stickerIdx('L', 8)] === 'L';
+      if (ok) return true;
+    }
+    return false;
+  };
+
+  if (cornersAlignedWithSpin(startArr)) return { arr: startArr, moves: [] };
+
+  const tPermD = ['L', 'D', "L'", "D'", "L'", 'F', 'L2', "D'", "L'", "D'", 'L', 'D', "L'", "F'"];
+  const yPermD = ['F', 'L', "D'", "L'", "D'", 'L', 'D', "L'", "F'", 'L', 'D', "L'", "D'", "L'", 'F', 'L', "F'"];
+  const dSpins = [[], ['D'], ["D'"], ['D2']];
+
+  for (const dPre of dSpins) {
+    for (let rot = 0; rot < 4; rot++) {
+      for (const alg of [tPermD, yPermD]) {
+        const seq = [...dPre, ...rotateSeqY(alg, rot)];
+        const after = applySeqArr(startArr, seq);
+        if (cornersAlignedWithSpin(after)) return { arr: after, moves: seq };
+      }
+    }
+  }
+  return { arr: startArr, moves: [] };
+}
+
+/**
+ * Two-Look PLL (Look 2): Permutes D edges + final AUF using Ua/Ub-Perms on D.
+ */
+function solveCfopPllEdges(startArr: Face[]): { arr: Face[]; moves: string[] } {
+  const dSpins = [[], ['D'], ["D'"], ['D2']];
+  for (const dOpt of dSpins) {
+    const test = applySeqArr(startArr, dOpt);
+    if (isStateSolvedArr(test)) return { arr: test, moves: dOpt };
+  }
+
+  const uaPermD = ['L', "D'", 'L', 'D', 'L', 'D', 'L', "D'", "L'", "D'", 'L2'];
+  const ubPermD = ['L2', 'D', 'L', 'D', "L'", "D'", "L'", "D'", "L'", 'D', "L'"];
+
+  // 1-alg edge PLL (Ua or Ub)
+  for (const dPre of dSpins) {
+    for (let rot = 0; rot < 4; rot++) {
+      for (const alg of [uaPermD, ubPermD]) {
+        const seq = [...dPre, ...rotateSeqY(alg, rot)];
+        const mid = applySeqArr(startArr, seq);
+        for (const dPost of dSpins) {
+          const fin = applySeqArr(mid, dPost);
+          if (isStateSolvedArr(fin)) return { arr: fin, moves: [...seq, ...dPost] };
+        }
+      }
+    }
+  }
+
+  // 2-alg edge PLL (H-Perm / Z-Perm via 2 Ua/Ub cycles)
+  for (const dPre of dSpins) {
+    for (let r1 = 0; r1 < 4; r1++) {
+      const seq1 = [...dPre, ...rotateSeqY(uaPermD, r1)];
+      const mid = applySeqArr(startArr, seq1);
+      for (const dMid of dSpins) {
+        for (let r2 = 0; r2 < 4; r2++) {
+          for (const alg2 of [uaPermD, ubPermD]) {
+            const seq2 = [...dMid, ...rotateSeqY(alg2, r2)];
+            const after = applySeqArr(mid, seq2);
+            for (const dPost of dSpins) {
+              const fin = applySeqArr(after, dPost);
+              if (isStateSolvedArr(fin)) return { arr: fin, moves: [...seq1, ...seq2, ...dPost] };
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { arr: startArr, moves: [] };
+}
+
+/**
+ * Solves any valid 3x3 FaceStickersNet into beginner or Two-Look CFOP stages.
+ */
+export function solveCube3x3(net: FaceStickersNet, mode: Solver3x3Mode = 'beginner'): SolveResult {
   const validation = validateFaceNet(net);
   if (!validation.valid) {
     return {
@@ -911,43 +1046,81 @@ export function solveCube3x3(net: FaceStickersNet): SolveResult {
     });
   }
 
-  // Stage 5: Align Yellow Edges
-  const yEdgesRes = solveYellowEdgesPerm(cur);
-  cur = yEdgesRes.arr;
-  const sYEdges = simplifyMoves(yEdgesRes.moves);
-  if (sYEdges.length > 0) {
-    rawStages.push({
-      id: 'stage-yellow-edges',
-      title: 'Step 5: Align Yellow Edges',
-      hint: 'Match every Yellow cross edge with its side center color using bottom-layer Sune cycles.',
-      moves: sYEdges,
-    });
-  }
+  if (mode === 'cfop2look') {
+    const ollCorners = solveCfopOllCorners(cur);
+    cur = ollCorners.arr;
+    const sOllC = simplifyMoves(ollCorners.moves);
+    if (sOllC.length > 0) {
+      rawStages.push({
+        id: 'stage-oll-corners',
+        title: 'Step 5: Two-Look OLL (Corners)',
+        hint: 'Orient all 4 Yellow corners in 1-2 Sune / Anti-Sune algorithms so the bottom face is solid Yellow.',
+        moves: sOllC,
+      });
+    }
 
-  // Stage 6: Position Yellow Corners
-  const yCornerPosRes = solveYellowCornerPositions(cur);
-  cur = yCornerPosRes.arr;
-  const sYCornerPos = simplifyMoves(yCornerPosRes.moves);
-  if (sYCornerPos.length > 0) {
-    rawStages.push({
-      id: 'stage-yellow-corner-pos',
-      title: 'Step 6: Position Last Corners',
-      hint: 'Cycle the 4 bottom corners into their correct 3-color corners using Niklas.',
-      moves: sYCornerPos,
-    });
-  }
+    const pllCorners = solveCfopPllCorners(cur);
+    cur = pllCorners.arr;
+    const sPllC = simplifyMoves(pllCorners.moves);
+    if (sPllC.length > 0) {
+      rawStages.push({
+        id: 'stage-pll-corners',
+        title: 'Step 6: Two-Look PLL (Corners)',
+        hint: 'Permute all 4 Yellow corners into solved relative order using T-Perm or Y-Perm.',
+        moves: sPllC,
+      });
+    }
 
-  // Stage 7: Twist Corners & Finish
-  const finishRes = twistYellowCornersAndFinish(cur);
-  cur = finishRes.arr;
-  const sFinish = simplifyMoves(finishRes.moves);
-  if (sFinish.length > 0) {
-    rawStages.push({
-      id: 'stage-finish',
-      title: 'Step 7: Twist Corners & Finish',
-      hint: 'Twist remaining Yellow corners cleanly at the front-left slot and align D to solve.',
-      moves: sFinish,
-    });
+    const pllEdges = solveCfopPllEdges(cur);
+    cur = pllEdges.arr;
+    const sPllE = simplifyMoves(pllEdges.moves);
+    if (sPllE.length > 0) {
+      rawStages.push({
+        id: 'stage-pll-edges',
+        title: 'Step 7: Two-Look PLL (Edges) & AUF',
+        hint: 'Cycle remaining Yellow edges using Ua / Ub-Perm and align the final D turn.',
+        moves: sPllE,
+      });
+    }
+  } else {
+    // Stage 5: Align Yellow Edges
+    const yEdgesRes = solveYellowEdgesPerm(cur);
+    cur = yEdgesRes.arr;
+    const sYEdges = simplifyMoves(yEdgesRes.moves);
+    if (sYEdges.length > 0) {
+      rawStages.push({
+        id: 'stage-yellow-edges',
+        title: 'Step 5: Align Yellow Edges',
+        hint: 'Match every Yellow cross edge with its side center color using bottom-layer Sune cycles.',
+        moves: sYEdges,
+      });
+    }
+
+    // Stage 6: Position Yellow Corners
+    const yCornerPosRes = solveYellowCornerPositions(cur);
+    cur = yCornerPosRes.arr;
+    const sYCornerPos = simplifyMoves(yCornerPosRes.moves);
+    if (sYCornerPos.length > 0) {
+      rawStages.push({
+        id: 'stage-yellow-corner-pos',
+        title: 'Step 6: Position Last Corners',
+        hint: 'Cycle the 4 bottom corners into their correct 3-color corners using Niklas.',
+        moves: sYCornerPos,
+      });
+    }
+
+    // Stage 7: Twist Corners & Finish
+    const finishRes = twistYellowCornersAndFinish(cur);
+    cur = finishRes.arr;
+    const sFinish = simplifyMoves(finishRes.moves);
+    if (sFinish.length > 0) {
+      rawStages.push({
+        id: 'stage-finish',
+        title: 'Step 7: Twist Corners & Finish',
+        hint: 'Twist remaining Yellow corners cleanly at the front-left slot and align D to solve.',
+        moves: sFinish,
+      });
+    }
   }
 
   const allMoves = rawStages.flatMap((st) => st.moves);
@@ -960,19 +1133,11 @@ export function solveCube3x3(net: FaceStickersNet): SolveResult {
   }
 
   if (!verifyCube.isSolved(true)) {
-    const postCross = applySeqArr(netToArr(net), sCross);
-    const postCorners = applySeqArr(postCross, sCorners);
-    const postMid = applySeqArr(postCorners, sMid);
-    const postYCross = applySeqArr(postMid, sYCross);
-    const postYEdges = applySeqArr(postYCross, sYEdges);
-    const postYCornerPos = applySeqArr(postYEdges, sYCornerPos);
-    const checkU = (a: Face[]) => [0,1,2,3,4,5,6,7,8].every((i) => a[i] === 'U');
-    const checkMid = (a: Face[]) => [18+3,18+5,27+3,27+5,36+3,36+5,45+3,45+5].every((i,k) => a[i] === (['F','F','B','B','R','R','L','L'] as Face[])[k]);
     return {
       solvable: false,
       alreadySolved: false,
       diagnostics: [
-        `Solve stage verification failed (U=${checkU(postCorners)}, Mid=${checkMid(postMid)}, YCross=${[10,12,14,16].every(i=>postYCross[i]==='D')}, YEdges=${[18+7,36+7,27+7,45+7].every((i,k)=>postYEdges[i]===(['F','R','B','L'] as Face[])[k])}, YCornerPos=${checkMid(postYCornerPos)}).`,
+        `Solve verification failed in ${mode} mode — please double-check sticker orientation on the 2D net.`,
       ],
       stages: [],
       moves: [],

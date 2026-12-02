@@ -9,6 +9,8 @@ export interface SmartCubeStatus {
   deviceName: string | null;
   protocol: string | null;
   turnsReceived: number;
+  lastTurnAt: number | null;
+  signalQuality: 'offline' | 'ready' | 'active';
 }
 
 type TurnCallback = (move: string) => void;
@@ -42,6 +44,8 @@ export class SmartCubeClient {
       deviceName: null,
       protocol: null,
       turnsReceived: 0,
+      lastTurnAt: null,
+      signalQuality: 'offline',
     };
   }
 
@@ -91,6 +95,8 @@ export class SmartCubeClient {
       deviceName: device.name || 'Smart Cube',
       protocol,
       turnsReceived: 0,
+      lastTurnAt: null,
+      signalQuality: 'ready',
     };
     this.emitStatus();
   }
@@ -123,6 +129,8 @@ export class SmartCubeClient {
 
   private recordTurn(notation: string): void {
     this.status.turnsReceived += 1;
+    this.status.lastTurnAt = Date.now();
+    this.status.signalQuality = 'active';
     this.emitStatus();
     this.onTurn(notation);
   }
@@ -133,6 +141,8 @@ export class SmartCubeClient {
       connected: false,
       deviceName: null,
       protocol: null,
+      lastTurnAt: null,
+      signalQuality: 'offline',
     };
     this.emitStatus();
   }

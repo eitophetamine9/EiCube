@@ -7,7 +7,7 @@ import {
   extractFaceNet,
 } from '../cube/CubeState';
 import { resolveTurn } from '../cube/moves';
-import { solveCube3x3, SolveResult, validateFaceNet } from '../cube/solver3x3';
+import { solveCube3x3, Solver3x3Mode, SolveResult, validateFaceNet } from '../cube/solver3x3';
 import {
   create2x2FromFaceNet,
   createSolved2x2Net,
@@ -65,6 +65,7 @@ export class HelpCubeManager {
   private callbacks: HelpCubeCallbacks;
 
   private puzzleSize: 2 | 3 = 3;
+  private solverMode: Solver3x3Mode = 'beginner';
   private sampleIndex: number = 0;
   private net: FaceStickersNet;
   private capturedFaces: Set<Face> = new Set();
@@ -138,7 +139,9 @@ export class HelpCubeManager {
   }
 
   private solveActiveNet(): SolveResult {
-    return this.puzzleSize === 2 ? solveCube2x2(this.net) : solveCube3x3(this.net);
+    return this.puzzleSize === 2
+      ? solveCube2x2(this.net)
+      : solveCube3x3(this.net, this.solverMode);
   }
 
   private setPuzzleSize(size: 2 | 3): void {
@@ -153,6 +156,7 @@ export class HelpCubeManager {
   }
 
   public setActive(isActive: boolean): void {
+    this.scene3d?.setActive(isActive);
     if (!isActive) {
       this.pausePlayback();
       this.stopWebcam();
@@ -294,6 +298,17 @@ export class HelpCubeManager {
               </button>
 
               <div id="help-guide-body" class="help-guide-body ${this.isGuideExpanded ? 'is-open' : ''}">
+                ${
+                  this.puzzleSize === 3
+                    ? `<div class="help-solver-mode-row" role="group" aria-label="3x3 Solver Method">
+                        <span class="help-subnote">Method:</span>
+                        <div class="help-solver-mode-switch">
+                          <button type="button" class="btn btn-xs ${this.solverMode === 'beginner' ? 'btn-primary' : 'btn-secondary'}" data-solver-mode="beginner">Beginner LBL</button>
+                          <button type="button" class="btn btn-xs ${this.solverMode === 'cfop2look' ? 'btn-primary' : 'btn-secondary'}" data-solver-mode="cfop2look">Two-Look CFOP</button>
+                        </div>
+                      </div>`
+                    : ''
+                }
                 <div id="help-active-gif-card" class="help-active-gif-card"></div>
                 <div id="help-stages-list" class="help-stages-list"></div>
               </div>
@@ -333,6 +348,21 @@ export class HelpCubeManager {
         if (size === 2 || size === 3) {
           this.setPuzzleSize(size);
         }
+      });
+    });
+
+    this.container.querySelectorAll<HTMLButtonElement>('[data-solver-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.solverMode as Solver3x3Mode;
+        if (mode !== 'beginner' && mode !== 'cfop2look') return;
+        if (this.solverMode === mode) return;
+        this.solverMode = mode;
+        this.container.querySelectorAll<HTMLButtonElement>('[data-solver-mode]').forEach((b) => {
+          const active = b.dataset.solverMode === mode;
+          b.classList.toggle('btn-primary', active);
+          b.classList.toggle('btn-secondary', !active);
+        });
+        this.recomputeSolution(true);
       });
     });
 

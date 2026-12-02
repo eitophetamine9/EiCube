@@ -22,6 +22,7 @@ export class ControlsManager {
   private smartCube: SmartCubeClient;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMoveGroup: string = 'faces';
+  private currentScramble: string = '';
   private onPuzzleChange?: (puzzle: TrainerPuzzleType) => void;
   private onExecuteMoveDirect?: (move: string, isScramble?: boolean) => void;
   private onSpeedChange?: (speedMs: number) => void;
@@ -33,6 +34,9 @@ export class ControlsManager {
   private timerElapsedMs: number = 0;
   private isTimerRunning: boolean = false;
   private isAwaitingFirstMoveAfterScramble: boolean = false;
+  private spaceHoldState: 'idle' | 'holding' | 'ready' = 'idle';
+  private spaceHoldTimer: number | null = null;
+  private isSpaceTimerBound: boolean = false;
   private wcaInspectionEnabled: boolean = false;
   private isInspecting: boolean = false;
   private inspectionInterval: number | null = null;
@@ -65,9 +69,17 @@ export class ControlsManager {
     this.onExecuteMoveDirect = callbacks?.onExecuteMoveDirect;
     this.onSpeedChange = callbacks?.onSpeedChange;
 
-    this.statsManager = new SessionStatsManager(() => {
-      this.refreshStatsPill();
-    });
+    this.statsManager = new SessionStatsManager(
+      () => {
+        this.refreshStatsPill();
+      },
+      (puzzle, scramble) => {
+        if (puzzle !== this.activePuzzle && (puzzle === '3x3' || puzzle === '2x2' || puzzle === '4x4' || puzzle === 'pyraminx')) {
+          this.setTrainerPuzzle(puzzle);
+        }
+        this.applyCustomScramble(scramble);
+      }
+    );
 
     this.drillModal = new DrillModal((selection) => {
       this.startDrillCase(selection);
@@ -84,6 +96,7 @@ export class ControlsManager {
     );
 
     this.render();
+    this.setupSpacebarTimer();
   }
 
   public isAnyModalOpen(): boolean {
@@ -180,6 +193,7 @@ export class ControlsManager {
             </div>
             <span id="telemetry-moves-pill" class="telemetry-moves-pill">0 moves</span>
             <span id="telemetry-pb-pill" class="telemetry-pb-pill" title="Best Single for active puzzle">PB --</span>
+            <span id="ble-topbar-pill" class="ble-topbar-pill" style="display: none;" title="Smart Cube WebBLE link">BLE</span>
           </div>
 
           <!-- Quick Action Buttons -->
@@ -494,6 +508,79 @@ export class ControlsManager {
     `;
 
     this.attachEventListeners();
+  }
+
+  private setupSpacebarTimer(): void {
+    if (this.isSpaceTimerBound || typeof window === 'undefined') return;
+    this.isSpaceTimerBound = true;
+
+    const clearHold = () => {
+      if (this.spaceHoldTimer !== null) {
+        clearTimeout(this.spaceHoldTimer);
+        this.spaceHoldTimer = null;
+      }
+      this.spaceHoldState = 'idle';
+      const box = this.container.querySelector<HTMLElement>('.timer-box');
+      box?.classList.remove('is-holding', 'is-ready');
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space') return;
+      const cubePanelActive = document.getElementById('tab-cube-panel')?.classList.contains('is-active');
+      if (!cubePanelActive || this.isAnyModalOpen() || this.settings.isOpen()) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+      e.preventDefault();
+      if (e.repeat) return;
+
+      if (this.isTimerRunning) {
+        this.stopTimer();
+        const finalMs = Math.round(this.timerElapsedMs);
+        const penalty = this.pendingPenalty;
+        this.pendingPenalty = 'OK';
+        this.statsManager.addSolve({
+          puzzle: this.activePuzzle,
+          rawMs: finalMs,
+          penalty,
+          moves: this.moveHistory.length,
+          mode: this.activeDrill ? 'drill' : 'free',
+          label: this.activeDrill ? this.activeDrill.item.name : 'Physical Timer',
+          scramble: this.currentScramble || undefined,
+        });
+        soundEngine.playSolvedChime();
+        const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
+        toast.show(`Timer stopped: ${this.formatTime(finalMs)}${penaltyTag}`);
+        return;
+      }
+
+      if (this.spaceHoldState === 'idle') {
+        this.spaceHoldState = 'holding';
+        const box = this.container.querySelector<HTMLElement>('.timer-box');
+        box?.classList.add('is-holding');
+        this.spaceHoldTimer = window.setTimeout(() => {
+          this.spaceHoldState = 'ready';
+          box?.classList.remove('is-holding');
+          box?.classList.add('is-ready');
+        }, 300);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space') return;
+      if (this.spaceHoldState === 'ready') {
+        e.preventDefault();
+        clearHold();
+        if (this.isInspecting) {
+          this.finishInspectionAndStartTimer();
+        } else {
+          this.resetTimer();
+          this.startTimer();
+        }
+      } else if (this.spaceHoldState === 'holding') {
+        clearHold();
+      }
+    });
   }
 
   private getPuzzleDisplayName(): string {
@@ -1255,6 +1342,7 @@ export class ControlsManager {
 
     const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
     const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
+    this.currentScramble = scramble;
     if (banner && notation) {
       notation.textContent = scramble;
       banner.style.display = 'flex';
@@ -1291,6 +1379,7 @@ export class ControlsManager {
 
     const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
     const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
+    this.currentScramble = parsed.normalized;
     if (banner && notation) {
       notation.textContent = parsed.normalized;
       banner.style.display = 'flex';
@@ -1320,6 +1409,7 @@ export class ControlsManager {
     this.stopTimer();
     this.resetTimer();
     this.isAwaitingFirstMoveAfterScramble = false;
+    this.currentScramble = '';
     this.activeDrill = null;
     this.refreshDrillBanner();
     this.refreshHintBanner();
@@ -1441,6 +1531,7 @@ export class ControlsManager {
             moves: this.moveHistory.length,
             mode,
             label,
+            scramble: this.currentScramble || undefined,
           });
 
           const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
@@ -1663,6 +1754,17 @@ export class ControlsManager {
     }
     if (connectBtn) connectBtn.style.display = status.connected ? 'none' : 'inline-flex';
     if (disconnectBtn) disconnectBtn.style.display = status.connected ? 'inline-flex' : 'none';
+
+    const topPill = this.container.querySelector<HTMLElement>('#ble-topbar-pill');
+    if (topPill) {
+      const showPill = status.connected || status.turnsReceived > 0;
+      topPill.style.display = showPill ? 'inline-flex' : 'none';
+      topPill.textContent = status.connected
+        ? `BLE · ${status.turnsReceived}`
+        : `Virtual BLE · ${status.turnsReceived}`;
+      topPill.classList.toggle('is-active', status.signalQuality === 'active');
+    }
+
     this.refreshToolsIndicator();
   }
 

@@ -120,9 +120,49 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // 5. Tab Manager & Landing Page
+  const ensureHelpCube = (): HelpCubeManager | null => {
+    if (helpCube) return helpCube;
+    const helpMount = document.getElementById('help-cube-mount');
+    if (!helpMount) return null;
+    helpCube = new HelpCubeManager(helpMount, {
+      getCurrentTrainerCube: () => {
+        const pz = controls.getActivePuzzle();
+        return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
+      },
+      getColorScheme: () => settings.getColorScheme(),
+      getCameraSensitivity: () => settings.getCameraSensitivity(),
+      onOpenInTrainer: (scannedState) => {
+        const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
+        controls.setTrainerPuzzle(targetPz);
+        switchTrainerPuzzle(targetPz);
+        cubeScene.setCubeState(scannedState);
+        tabManager.setTab('cube');
+        toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
+      },
+      onGoToSmartCube: () => {
+        controls.setTrainerPuzzle('3x3');
+        switchTrainerPuzzle('3x3');
+        tabManager.setTab('cube');
+        setTimeout(() => controls.openSmartCubeTools(), 60);
+      },
+    });
+    return helpCube;
+  };
+
+  // Start Trainer cube paused while Home is active
+  cubeScene.setActive(false);
+
   const tabManager = new TabManager((tab) => {
     landingPage?.setActive(tab === 'home');
-    helpCube?.setActive(tab === 'help');
+    const isCubeTab = tab === 'cube';
+    const isPyra = controls.getActivePuzzle() === 'pyraminx';
+    cubeScene.setActive(isCubeTab && !isPyra);
+    pyraScene?.setActive(isCubeTab && isPyra);
+    if (tab === 'help') {
+      ensureHelpCube()?.setActive(true);
+    } else {
+      helpCube?.setActive(false);
+    }
     if (tab === 'cube' || tab === 'help') {
       window.dispatchEvent(new Event('resize'));
     }
@@ -169,32 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 7. Help with Cube (Physical Cube Scanner, 3D Solve Guide & Move GIFs)
-  const helpMount = document.getElementById('help-cube-mount');
-  if (helpMount) {
-    helpCube = new HelpCubeManager(helpMount, {
-      getCurrentTrainerCube: () => {
-        const pz = controls.getActivePuzzle();
-        return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
-      },
-      getColorScheme: () => settings.getColorScheme(),
-      getCameraSensitivity: () => settings.getCameraSensitivity(),
-      onOpenInTrainer: (scannedState) => {
-        const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
-        controls.setTrainerPuzzle(targetPz);
-        switchTrainerPuzzle(targetPz);
-        cubeScene.setCubeState(scannedState);
-        tabManager.setTab('cube');
-        toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
-      },
-      onGoToSmartCube: () => {
-        controls.setTrainerPuzzle('3x3');
-        switchTrainerPuzzle('3x3');
-        tabManager.setTab('cube');
-        setTimeout(() => controls.openSmartCubeTools(), 60);
-      },
-    });
-  }
+  // 7. Assist with Puzzle lazy-mounts on first visit to 'help' tab via ensureHelpCube()
 
   // 8. Onboarding & Tips Modals
   const tutorial = new TutorialOverlay();
