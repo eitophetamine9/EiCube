@@ -5589,6 +5589,23 @@ body.moves-glossary-body {
   display: flex;
 }
 
+.help-solver-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.help-solver-mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
 .help-gif-spotlight {
   display: flex;
   align-items: center;
