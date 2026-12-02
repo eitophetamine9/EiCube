@@ -4908,6 +4908,37 @@ body.moves-glossary-body {
   gap: 8px;
 }
 
+.stats-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.stats-session-row {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--bg-surface-muted);
+}
+
+.stats-kpi-grid-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 720px) {
+  .stats-kpi-grid-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.btn-tag-replay {
+  border-color: rgba(101, 163, 13, 0.4);
+  color: var(--accent-olive-dark);
+}
+
 .telemetry-pb-pill {
   font-family: var(--font-mono);
   font-size: 0.72rem;
