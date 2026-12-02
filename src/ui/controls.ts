@@ -34,6 +34,9 @@ export class ControlsManager {
   private timerElapsedMs: number = 0;
   private isTimerRunning: boolean = false;
   private isAwaitingFirstMoveAfterScramble: boolean = false;
+  private spaceHoldState: 'idle' | 'holding' | 'ready' = 'idle';
+  private spaceHoldTimer: number | null = null;
+  private isSpaceTimerBound: boolean = false;
   private wcaInspectionEnabled: boolean = false;
   private isInspecting: boolean = false;
   private inspectionInterval: number | null = null;
@@ -93,6 +96,7 @@ export class ControlsManager {
     );
 
     this.render();
+    this.setupSpacebarTimer();
   }
 
   public isAnyModalOpen(): boolean {
@@ -503,6 +507,79 @@ export class ControlsManager {
     `;
 
     this.attachEventListeners();
+  }
+
+  private setupSpacebarTimer(): void {
+    if (this.isSpaceTimerBound || typeof window === 'undefined') return;
+    this.isSpaceTimerBound = true;
+
+    const clearHold = () => {
+      if (this.spaceHoldTimer !== null) {
+        clearTimeout(this.spaceHoldTimer);
+        this.spaceHoldTimer = null;
+      }
+      this.spaceHoldState = 'idle';
+      const box = this.container.querySelector<HTMLElement>('.timer-box');
+      box?.classList.remove('is-holding', 'is-ready');
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space') return;
+      const cubePanelActive = document.getElementById('tab-cube-panel')?.classList.contains('is-active');
+      if (!cubePanelActive || this.isAnyModalOpen() || this.settings.isOpen()) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+      e.preventDefault();
+      if (e.repeat) return;
+
+      if (this.isTimerRunning) {
+        this.stopTimer();
+        const finalMs = Math.round(this.timerElapsedMs);
+        const penalty = this.pendingPenalty;
+        this.pendingPenalty = 'OK';
+        this.statsManager.addSolve({
+          puzzle: this.activePuzzle,
+          rawMs: finalMs,
+          penalty,
+          moves: this.moveHistory.length,
+          mode: this.activeDrill ? 'drill' : 'free',
+          label: this.activeDrill ? this.activeDrill.item.name : 'Physical Timer',
+          scramble: this.currentScramble || undefined,
+        });
+        soundEngine.playSolvedChime();
+        const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
+        toast.show(`Timer stopped: ${this.formatTime(finalMs)}${penaltyTag}`);
+        return;
+      }
+
+      if (this.spaceHoldState === 'idle') {
+        this.spaceHoldState = 'holding';
+        const box = this.container.querySelector<HTMLElement>('.timer-box');
+        box?.classList.add('is-holding');
+        this.spaceHoldTimer = window.setTimeout(() => {
+          this.spaceHoldState = 'ready';
+          box?.classList.remove('is-holding');
+          box?.classList.add('is-ready');
+        }, 300);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space') return;
+      if (this.spaceHoldState === 'ready') {
+        e.preventDefault();
+        clearHold();
+        if (this.isInspecting) {
+          this.finishInspectionAndStartTimer();
+        } else {
+          this.resetTimer();
+          this.startTimer();
+        }
+      } else if (this.spaceHoldState === 'holding') {
+        clearHold();
+      }
+    });
   }
 
   private getPuzzleDisplayName(): string {
