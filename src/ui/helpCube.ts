@@ -153,6 +153,7 @@ export class HelpCubeManager {
   }
 
   public setActive(isActive: boolean): void {
+    this.scene3d?.setActive(isActive);
     if (!isActive) {
       this.pausePlayback();
       this.stopWebcam();

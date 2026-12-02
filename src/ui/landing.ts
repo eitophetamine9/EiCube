@@ -307,6 +307,7 @@ export class LandingPageManager {
 
   public setActive(active: boolean): void {
     this.isActive = active;
+    this.showcaseScene?.setActive(active);
     if (active) {
       window.dispatchEvent(new Event('resize'));
     }
