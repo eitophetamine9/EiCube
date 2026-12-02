@@ -4950,6 +4950,24 @@ body.moves-glossary-body {
   flex-shrink: 0;
 }
 
+.timer-box.is-holding {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+
+.timer-box.is-holding .timer-display {
+  color: #f59e0b;
+}
+
+.timer-box.is-ready {
+  border-color: #22c55e !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.38);
+}
+
+.timer-box.is-ready .timer-display {
+  color: #22c55e;
+}
+
 .telemetry-pb-pill {
   font-family: var(--font-mono);
   font-size: 0.72rem;
