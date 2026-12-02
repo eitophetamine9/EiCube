@@ -4968,6 +4968,24 @@ body.moves-glossary-body {
   color: #22c55e;
 }
 
+.ble-topbar-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+  color: #0284c7;
+  white-space: nowrap;
+}
+
+.ble-topbar-pill.is-active {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--accent-olive-dark);
+}
+
 .telemetry-pb-pill {
   font-family: var(--font-mono);
   font-size: 0.72rem;
