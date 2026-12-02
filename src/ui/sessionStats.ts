@@ -72,10 +72,16 @@ export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12): numb
 /**
  * Computes full session metrics for one puzzle type from newest-first records.
  */
-export function summarizePuzzleStats(records: SolveRecord[], puzzle: string): PuzzleStatsSummary {
-  const matching = records.filter((r) => r.puzzle === puzzle);
+export function summarizePuzzleStats(
+  records: SolveRecord[],
+  puzzle: string,
+  session?: string
+): PuzzleStatsSummary {
+  const matching = records.filter(
+    (r) => r.puzzle === puzzle && (!session || (r.session ?? 'Main') === session)
+  );
   if (matching.length === 0) {
-    return { count: 0, pb: null, mean: null, ao5: null, ao12: null };
+    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, avgTps: null, avgMoves: null };
   }
 
   const validTimes = matching
@@ -88,12 +94,28 @@ export function summarizePuzzleStats(records: SolveRecord[], puzzle: string): Pu
       ? Math.round(validTimes.reduce((acc, v) => acc + v, 0) / validTimes.length)
       : null;
 
+  const tpsSamples = matching
+    .filter((r) => r.penalty !== 'DNF' && r.rawMs > 0 && r.moves > 0)
+    .map((r) => r.moves / (r.rawMs / 1000));
+  const avgTps =
+    tpsSamples.length > 0
+      ? Math.round((tpsSamples.reduce((a, b) => a + b, 0) / tpsSamples.length) * 10) / 10
+      : null;
+
+  const moveSamples = matching.filter((r) => r.penalty !== 'DNF' && r.moves > 0).map((r) => r.moves);
+  const avgMoves =
+    moveSamples.length > 0
+      ? Math.round((moveSamples.reduce((a, b) => a + b, 0) / moveSamples.length) * 10) / 10
+      : null;
+
   return {
     count: matching.length,
     pb,
     mean,
     ao5: calculateWcaAverage(matching, 5),
     ao12: calculateWcaAverage(matching, 12),
+    avgTps,
+    avgMoves,
   };
 }
 
