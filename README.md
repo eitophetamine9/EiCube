@@ -160,6 +160,8 @@ Compiled static production assets are generated in the `dist/` directory.
 
 ---
 
-## License
+## License & Attribution
 
-MIT License. Open source and free for personal and educational use.
+Licensed under the [MIT License](LICENSE) — Copyright (c) 2026 **John Erick Santizo** ([@eitophetamine9](https://github.com/eitophetamine9)).
+
+Any edits, forks, redistributions, or derivative usage of this repository or codebase **must credit the original author** (`John Erick Santizo / eitophetamine9` — [EiCube](https://github.com/eitophetamine9/EiCube)) and retain the original copyright and license notice in all copies or substantial portions of the software.
