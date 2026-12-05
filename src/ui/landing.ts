@@ -49,7 +49,8 @@ export class LandingPageManager {
                 <span>ZERO-LOGIN SPEEDSOLVING STUDIO // ${APP_VERSION}</span>
               </div>
               <h1 id="landing-hero-title" class="landing-title">
-                EiCube
+                <img class="landing-hero-logo" src="./eicube-logo.svg" width="56" height="56" alt="" aria-hidden="true" />
+                <span>EiCube</span>
               </h1>
               <p class="landing-subhead">3D cubing in browser.</p>
               <p class="landing-lead">

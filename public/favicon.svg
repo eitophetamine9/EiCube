@@ -2,13 +2,30 @@
   <defs>
     <linearGradient id="eicube-green-grad" x1="36" y1="220" x2="220" y2="36" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4ade80" />
-      <stop offset="52%" stop-color="#22c55e" />
-      <stop offset="100%" stop-color="#15803d" />
+      <stop offset="45%" stop-color="#22c55e" />
+      <stop offset="78%" stop-color="#14532d" />
+      <stop offset="100%" stop-color="#05140b" />
     </linearGradient>
 
-    <linearGradient id="eicube-core-grad" x1="90" y1="168" x2="168" y2="88" gradientUnits="userSpaceOnUse">
+    <linearGradient id="cube-top-grad" x1="96" y1="92" x2="160" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ade80" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
+
+    <linearGradient id="cube-left-grad" x1="96" y1="110" x2="128" y2="164" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#22c55e" />
-      <stop offset="100%" stop-color="#166534" />
+      <stop offset="100%" stop-color="#14532d" />
+    </linearGradient>
+
+    <linearGradient id="cube-right-grad" x1="128" y1="128" x2="160" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#15803d" />
+      <stop offset="100%" stop-color="#041109" />
+    </linearGradient>
+
+    <linearGradient id="stalk-grad" x1="78" y1="157" x2="178" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4ade80" />
+      <stop offset="55%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#0b2e19" />
     </linearGradient>
 
     <mask id="cube-seam-mask">
@@ -42,19 +59,19 @@
     <use href="#hex-arrow" transform="rotate(240 128 128)" />
   </g>
 
-  <g fill="url(#eicube-core-grad)" mask="url(#cube-seam-mask)">
-    <polygon points="128,92 159.2,110 128,128 96.8,110" />
-    <polygon points="96.8,110 128,128 128,164 96.8,146" />
-    <polygon points="159.2,110 159.2,146 128,164 128,128" />
+  <g mask="url(#cube-seam-mask)">
+    <polygon points="128,92 159.2,110 128,128 96.8,110" fill="url(#cube-top-grad)" />
+    <polygon points="96.8,110 128,128 128,164 96.8,146" fill="url(#cube-left-grad)" />
+    <polygon points="159.2,110 159.2,146 128,164 128,128" fill="url(#cube-right-grad)" />
   </g>
 
-  <g stroke="url(#eicube-green-grad)" stroke-width="5.5" stroke-linecap="round">
+  <g stroke="url(#stalk-grad)" stroke-width="5.5" stroke-linecap="round">
     <line x1="128" y1="98" x2="128" y2="71" />
     <line x1="102" y1="143" x2="78.6" y2="156.5" />
     <line x1="154" y1="143" x2="177.4" y2="156.5" />
   </g>
 
-  <g fill="url(#eicube-green-grad)">
+  <g fill="url(#stalk-grad)">
     <circle cx="128" cy="70" r="9" />
     <circle cx="77.8" cy="157" r="9" />
     <circle cx="178.2" cy="157" r="9" />

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./public/eicube-logo.svg" alt="EiCube logo" width="128" height="128" />
+</p>
+
 <h1 align="center">EiCube</h1>
 
 <p align="center">
