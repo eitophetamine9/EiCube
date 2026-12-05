@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 256 256" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" fill="none">
   <defs>
+    <!-- Website pine-emerald binary green with deep obsidian-black shading -->
     <linearGradient id="eicube-green-grad" x1="36" y1="220" x2="220" y2="36" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4ade80" />
       <stop offset="45%" stop-color="#22c55e" />
@@ -7,6 +8,7 @@
       <stop offset="100%" stop-color="#05140b" />
     </linearGradient>
 
+    <!-- 3-face isometric cube shading: lit top, mid green left, deep black-shaded right -->
     <linearGradient id="cube-top-grad" x1="96" y1="92" x2="160" y2="128" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#4ade80" />
       <stop offset="100%" stop-color="#22c55e" />
@@ -28,15 +30,22 @@
       <stop offset="100%" stop-color="#0b2e19" />
     </linearGradient>
 
+    <!-- Clip binary matrix neatly inside the inner hex ring -->
+    <clipPath id="matrix-hex-clip">
+      <polygon points="128,52 193.8,90 193.8,166 128,204 62.2,166 62.2,90" />
+    </clipPath>
+
+    <!-- Mask to cut clean transparent Y-seams into the inner cube -->
     <mask id="cube-seam-mask">
       <rect width="256" height="256" fill="white" />
-      <g stroke="black" stroke-width="5" stroke-linecap="round">
+      <g stroke="black" stroke-width="3.6" stroke-linecap="round">
         <line x1="128" y1="128" x2="128" y2="90" />
         <line x1="128" y1="128" x2="95" y2="147" />
         <line x1="128" y1="128" x2="161" y2="147" />
       </g>
     </mask>
 
+    <!-- Single outer counter-clockwise hexagonal arrow (rotated 0, 120, 240 deg) -->
     <path id="hex-arrow" d="
       M 150.1 42.7
       L 128 30
@@ -53,27 +62,54 @@
     " />
   </defs>
 
+  <!-- Visible tilted ASCII binary surrounding the cube: "Ei" (top-left) + "Cube" (bottom) -->
+  <g clip-path="url(#matrix-hex-clip)" opacity="0.88" fill="#22c55e" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="6.8" font-weight="700" letter-spacing="0.4" text-anchor="middle">
+    <!-- Top-left (-30 deg parallel to top-left hex edge): E (01000101) & i (01101001) -->
+    <g transform="rotate(-30 98 81)">
+      <text x="98" y="79">01000101</text>
+      <text x="98" y="88">01101001</text>
+    </g>
+
+    <!-- Bottom-left wing (+30 deg): C (01000011) & u (01110101) -->
+    <g transform="rotate(30 104 176)">
+      <text x="104" y="173">01000011</text>
+      <text x="104" y="182">01110101</text>
+    </g>
+
+    <!-- Bottom-right wing (-30 deg): b (01100010) & e (01100101) -->
+    <g transform="rotate(-30 148 174)">
+      <text x="148" y="171">01100010</text>
+      <text x="148" y="180">01100101</text>
+    </g>
+  </g>
+
+  <!-- 3 interlocking outer hexagonal arrows -->
   <g fill="url(#eicube-green-grad)">
     <use href="#hex-arrow" />
     <use href="#hex-arrow" transform="rotate(120 128 128)" />
     <use href="#hex-arrow" transform="rotate(240 128 128)" />
   </g>
 
+  <!-- Inner isometric 3-face cube with black-shaded depth + transparent Y-seam cutouts -->
   <g mask="url(#cube-seam-mask)">
+    <!-- Top face -->
     <polygon points="128,92 159.2,110 128,128 96.8,110" fill="url(#cube-top-grad)" />
+    <!-- Bottom-left face -->
     <polygon points="96.8,110 128,128 128,164 96.8,146" fill="url(#cube-left-grad)" />
+    <!-- Bottom-right face -->
     <polygon points="159.2,110 159.2,146 128,164 128,128" fill="url(#cube-right-grad)" />
   </g>
 
-  <g stroke="url(#stalk-grad)" stroke-width="5.5" stroke-linecap="round">
+  <!-- 3 circuit stalks + 3 corner nodes -->
+  <g stroke="url(#stalk-grad)" stroke-width="4.5" stroke-linecap="round">
     <line x1="128" y1="98" x2="128" y2="71" />
     <line x1="102" y1="143" x2="78.6" y2="156.5" />
     <line x1="154" y1="143" x2="177.4" y2="156.5" />
   </g>
 
   <g fill="url(#stalk-grad)">
-    <circle cx="128" cy="70" r="9" />
-    <circle cx="77.8" cy="157" r="9" />
-    <circle cx="178.2" cy="157" r="9" />
+    <circle cx="128" cy="70" r="8.2" />
+    <circle cx="77.8" cy="157" r="8.2" />
+    <circle cx="178.2" cy="157" r="8.2" />
   </g>
 </svg>
