@@ -212,7 +212,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // 7. Assist with Puzzle lazy-mounts on first visit to 'help' tab via ensureHelpCube()
 
   // 8. Onboarding & Tips Modals
-  const tutorial = new TutorialOverlay();
+  const tutorial = new TutorialOverlay({
+    onEnsureStudioTab: () => {
+      tabManager.setTab('cube');
+    },
+    onDemoTurn: () => {
+      if (cubeScene['renderer'].domElement.style.display === 'none' && pyraScene) {
+        ['R', 'U', "R'", "U'"].forEach((t) => pyraScene?.executeMove(t));
+      } else {
+        const moves = parseAlgorithm("R U R' U'");
+        cubeScene.executeAlgorithm(moves, false, false);
+      }
+      toast.show("Demo turn: R U R' U'");
+    },
+  });
   const tipsModal = new TipsModal((stepId) => {
     tabManager.setTab('learn');
     guideRenderer.setCategory('3x3');
