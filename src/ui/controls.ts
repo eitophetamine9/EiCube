@@ -27,6 +27,7 @@ export class ControlsManager {
   private onExecuteMoveDirect?: (move: string, isScramble?: boolean) => void;
   private onSpeedChange?: (speedMs: number) => void;
   private moveHistory: string[] = [];
+  private pendingUndoSkipCount: number = 0;
 
   // Timer & WCA 15s Inspection state
   private timerInterval: number | null = null;
@@ -1342,6 +1343,10 @@ export class ControlsManager {
   }
 
   handleUndo(): void {
+    if (this.isTimerRunning) {
+      toast.show('Undo is locked while a timed solve is running.');
+      return;
+    }
     if (this.moveHistory.length === 0) {
       toast.show('No moves to undo.');
       return;
@@ -1349,6 +1354,7 @@ export class ControlsManager {
 
     const lastMove = this.moveHistory.pop()!;
     const inverse = invertMove(lastMove);
+    this.pendingUndoSkipCount += 1;
     this.executeMove(inverse, false);
     this.renderHistory();
     this.refreshHintBanner();
@@ -1370,6 +1376,12 @@ export class ControlsManager {
   }
 
   recordMove(notation: string): void {
+    if (this.pendingUndoSkipCount > 0) {
+      this.pendingUndoSkipCount -= 1;
+      this.renderHistory();
+      this.refreshHintBanner();
+      return;
+    }
     if (this.isInspecting) {
       this.finishInspectionAndStartTimer();
     } else if (this.isAwaitingFirstMoveAfterScramble) {
