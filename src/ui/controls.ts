@@ -6,7 +6,6 @@ import { SettingsManager, formatKeyCode } from './settings';
 import { toast } from './toast';
 import { SessionStatsManager, SolvePenalty, formatSolveTime } from './sessionStats';
 import { DrillCaseSelection, DrillModal } from './drillModal';
-import { SmartCubeClient, isBluetoothSupported } from '../cube/smartCube';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
@@ -19,7 +18,6 @@ export class ControlsManager {
   private settings: SettingsManager;
   private statsManager: SessionStatsManager;
   private drillModal: DrillModal;
-  private smartCube: SmartCubeClient;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMoveGroup: string = 'faces';
   private currentScramble: string = '';
@@ -85,16 +83,6 @@ export class ControlsManager {
       this.startDrillCase(selection);
     });
 
-    this.smartCube = new SmartCubeClient(
-      (move) => {
-        this.executeMove(move, false);
-        this.refreshBleUi();
-      },
-      () => {
-        this.refreshBleUi();
-      }
-    );
-
     this.render();
     this.setupSpacebarTimer();
   }
@@ -107,10 +95,11 @@ export class ControlsManager {
     return this.activePuzzle;
   }
 
-  openSmartCubeTools(): void {
+  openToolsPopover(): void {
     this.blePopoverOpen = true;
     const popover = this.container.querySelector<HTMLElement>('#tools-popover');
     const trigger = this.container.querySelector<HTMLButtonElement>('#btn-tools-menu');
+    if (popover) popover.style.display = 'flex';
     popover?.classList.add('is-open');
     trigger?.setAttribute('aria-expanded', 'true');
   }
@@ -193,7 +182,6 @@ export class ControlsManager {
             </div>
             <span id="telemetry-moves-pill" class="telemetry-moves-pill">0 moves</span>
             <span id="telemetry-pb-pill" class="telemetry-pb-pill" title="Best Single for active puzzle">PB --</span>
-            <span id="ble-topbar-pill" class="ble-topbar-pill" style="display: none;" title="Smart Cube WebBLE link">BLE</span>
           </div>
 
           <!-- Quick Action Buttons -->
@@ -225,7 +213,7 @@ export class ControlsManager {
               Undo
             </button>
 
-            <button id="btn-tools-menu" class="btn btn-sm btn-secondary btn-tools-toggle" aria-expanded="${this.blePopoverOpen}" aria-controls="tools-popover" title="Drills, Stats, WCA Timer, Sensitivity & Smart Cube">
+            <button id="btn-tools-menu" class="btn btn-sm btn-secondary btn-tools-toggle" aria-expanded="${this.blePopoverOpen}" aria-controls="tools-popover" title="Drills, Stats, WCA Timer, Sensitivity & Themes">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="4" y1="21" x2="4" y2="14"></line>
                 <line x1="4" y1="10" x2="4" y2="3"></line>
@@ -348,18 +336,8 @@ export class ControlsManager {
             </div>
           </div>
 
-          <div class="tools-section">
-            <div class="ble-popover-head">
-              <span class="tools-section-heading">Smart Cube (WebBLE)</span>
-              <span id="ble-status-badge" class="ble-status-text">Disconnected</span>
-            </div>
-            <p class="smartcube-speed-hint">Zero-latency real-time turn sync for physical speedcubes (GAN, Giiker, Moyu).</p>
-            <div class="ble-popover-actions">
-              <button type="button" id="btn-ble-connect" class="btn btn-sm btn-primary">Connect Cube</button>
-              <button type="button" id="btn-ble-disconnect" class="btn btn-sm btn-secondary" style="display: none;">Disconnect</button>
-              <button type="button" id="btn-ble-virtual-turn" class="btn btn-sm btn-secondary">Test Smart Turn</button>
-              <button type="button" id="btn-tools-settings" class="btn btn-sm btn-secondary">Keybinds & Colors</button>
-            </div>
+          <div class="tools-section tools-footer-actions">
+            <button type="button" id="btn-tools-settings" class="btn btn-sm btn-secondary">Keybinds &amp; Settings</button>
           </div>
         </div>
 
@@ -876,7 +854,7 @@ export class ControlsManager {
       btn?.setAttribute('aria-expanded', String(open));
       btn?.classList.toggle('btn-primary', open);
       btn?.classList.toggle('btn-secondary', !open);
-      this.refreshBleUi();
+      this.refreshToolsIndicator();
     };
 
     this.container.querySelector('#btn-tools-menu')?.addEventListener('click', (e) => {
@@ -1043,29 +1021,6 @@ export class ControlsManager {
       this.refreshToolsIndicator();
     });
 
-    this.container.querySelector('#btn-ble-connect')?.addEventListener('click', async () => {
-      try {
-        await this.smartCube.connect();
-        toast.show('Smart Cube paired over WebBLE!');
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Bluetooth pairing cancelled or unavailable.';
-        toast.show(msg);
-      }
-      this.refreshBleUi();
-      this.refreshToolsIndicator();
-    });
-
-    this.container.querySelector('#btn-ble-disconnect')?.addEventListener('click', () => {
-      this.smartCube.disconnect();
-      toast.show('Smart Cube disconnected.');
-      this.refreshToolsIndicator();
-    });
-
-    this.container.querySelector('#btn-ble-virtual-turn')?.addEventListener('click', () => {
-      const move = this.smartCube.triggerVirtualTurn();
-      toast.show(`Smart Cube turn: ${move}`);
-    });
-
     this.container.querySelector('#btn-drill-hint')?.addEventListener('click', () => {
       this.drillHintRevealed = !this.drillHintRevealed;
       this.refreshDrillBanner();
@@ -1088,7 +1043,6 @@ export class ControlsManager {
     });
 
     this.refreshStatsPill();
-    this.refreshBleUi();
     this.refreshDrillBanner();
     this.refreshHintBanner();
     this.refreshToolsIndicator();
@@ -1737,45 +1691,13 @@ export class ControlsManager {
     }
   }
 
-  private refreshBleUi(): void {
-    const status = this.smartCube.getStatus();
-    const badge = this.container.querySelector<HTMLElement>('#ble-status-badge');
-    const connectBtn = this.container.querySelector<HTMLButtonElement>('#btn-ble-connect');
-    const disconnectBtn = this.container.querySelector<HTMLButtonElement>('#btn-ble-disconnect');
-
-    if (badge) {
-      if (status.connected) {
-        badge.textContent = `${status.deviceName} • ${status.protocol} (${status.turnsReceived} turns)`;
-      } else {
-        badge.textContent = isBluetoothSupported()
-          ? 'Ready to pair (Chrome / Edge)'
-          : 'WebBLE unavailable here (Virtual Turn ready)';
-      }
-    }
-    if (connectBtn) connectBtn.style.display = status.connected ? 'none' : 'inline-flex';
-    if (disconnectBtn) disconnectBtn.style.display = status.connected ? 'inline-flex' : 'none';
-
-    const topPill = this.container.querySelector<HTMLElement>('#ble-topbar-pill');
-    if (topPill) {
-      const showPill = status.connected || status.turnsReceived > 0;
-      topPill.style.display = showPill ? 'inline-flex' : 'none';
-      topPill.textContent = status.connected
-        ? `BLE · ${status.turnsReceived}`
-        : `Virtual BLE · ${status.turnsReceived}`;
-      topPill.classList.toggle('is-active', status.signalQuality === 'active');
-    }
-
-    this.refreshToolsIndicator();
-  }
-
   private refreshToolsIndicator(): void {
     const dot = this.container.querySelector<HTMLElement>('#tools-active-dot');
     if (!dot) return;
     const anyActive =
       this.wcaInspectionEnabled ||
       this.hintEnabled ||
-      Boolean(this.activeDrill) ||
-      this.smartCube.getStatus().connected;
+      Boolean(this.activeDrill);
     dot.style.display = anyActive ? 'inline-block' : 'none';
   }
 

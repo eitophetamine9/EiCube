@@ -30,7 +30,6 @@ export interface HelpCubeCallbacks {
   getColorScheme: () => ColorSchemeId;
   getCameraSensitivity: () => number;
   onOpenInTrainer: (state: CubeState) => void;
-  onGoToSmartCube: () => void;
 }
 
 const FACE_ORDER: Face[] = ['U', 'F', 'R', 'B', 'L', 'D'];
@@ -214,8 +213,7 @@ export class HelpCubeManager {
 
             <div id="help-webcam-pane" class="help-input-pane ${this.inputMode === 'webcam' ? 'is-active' : ''}">
               <div class="help-latency-disclaimer" role="note">
-                <p style="margin: 0;"><strong>Note for Speedcubers:</strong> Browser webcam color tracking runs frame-by-frame and has noticeable latency during fast turns. For real-time, zero-latency turn capture while solving, use a <strong>Bluetooth Smart Cube</strong> on the main solving page instead.</p>
-                <button type="button" class="btn btn-xs btn-secondary" id="help-btn-goto-smartcube">Connect Smart Cube on Puzzle Page</button>
+                <p style="margin: 0;"><strong>Lighting Tip:</strong> Hold each face steady inside the 3x3 guide box under even lighting. You can tap any sticker in the 2D net below to correct lighting misreads.</p>
               </div>
               <div id="help-webcam-stage"></div>
             </div>
@@ -419,11 +417,6 @@ export class HelpCubeManager {
       this.renderUploadGrid();
       this.render2DNet();
       this.recomputeSolution(true);
-    });
-
-    this.container.querySelector('#help-btn-goto-smartcube')?.addEventListener('click', () => {
-      this.stopWebcam();
-      this.callbacks.onGoToSmartCube();
     });
 
     this.container.querySelectorAll<HTMLButtonElement>('[data-brush-face]').forEach((btn) => {

@@ -139,12 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
         tabManager.setTab('cube');
         toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
       },
-      onGoToSmartCube: () => {
-        controls.setTrainerPuzzle('3x3');
-        switchTrainerPuzzle('3x3');
-        tabManager.setTab('cube');
-        setTimeout(() => controls.openSmartCubeTools(), 60);
-      },
     });
     return helpCube;
   };
