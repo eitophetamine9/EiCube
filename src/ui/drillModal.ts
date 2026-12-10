@@ -2,6 +2,18 @@ import { ADVANCED_SPEEDCUBING_DATA, SpeedcubeAlgorithmItem } from '../content/gu
 import { invertAlgorithm, parseAlgorithm } from '../cube/notation';
 import { TrainerPuzzleType } from './controls';
 import { attachModalFocusTrap } from './toolsPopover';
+import {
+  DrillMasteryMap,
+  getCaseProgress,
+  loadDrillMastery,
+  MasteryStatus,
+  pickWeakestCaseId,
+  setCaseMasteryStatus,
+  setCustomCaseNotation,
+} from './drillMastery';
+import { formatSolveTime } from './sessionStats';
+import { parseCustomScramble } from '../cube/scramble';
+import { toast } from './toast';
 
 export interface DrillCaseSelection {
   puzzle: TrainerPuzzleType;
@@ -80,6 +92,9 @@ export class DrillModal {
   private previouslyFocusedEl: HTMLElement | null = null;
   private detachFocusTrap: (() => void) | null = null;
   private activePuzzle: TrainerPuzzleType = '3x3';
+  private activeMasteryFilter: 'all' | MasteryStatus = 'all';
+  private masteryMap: DrillMasteryMap = loadDrillMastery();
+  private editingCaseId: string | null = null;
   private onSelectCase: (selection: DrillCaseSelection) => void;
 
   constructor(onSelectCase: (selection: DrillCaseSelection) => void) {
@@ -91,6 +106,8 @@ export class DrillModal {
 
   public open(puzzle?: TrainerPuzzleType): void {
     if (puzzle) this.activePuzzle = puzzle;
+    this.masteryMap = loadDrillMastery();
+    this.editingCaseId = null;
     if (!this.modalEl) return;
     this.previouslyFocusedEl = document.activeElement as HTMLElement | null;
     this.renderBody();
@@ -164,49 +181,187 @@ export class DrillModal {
       ...(EXTRA_DRILL_CASES[this.activePuzzle] ?? []).filter((a) => !existingIds.has(a.id)),
     ];
 
+    const filteredAlgorithms =
+      this.activeMasteryFilter === 'all'
+        ? combinedAlgorithms
+        : combinedAlgorithms.filter(
+            (a) => getCaseProgress(this.masteryMap, a.id).status === this.activeMasteryFilter
+          );
+
+    const masteredCount = combinedAlgorithms.filter(
+      (a) => getCaseProgress(this.masteryMap, a.id).status === 'mastered'
+    ).length;
+
+    const nextStatusMap: Record<MasteryStatus, MasteryStatus> = {
+      unlearned: 'learning',
+      learning: 'mastered',
+      mastered: 'unlearned',
+    };
+
     body.innerHTML = `
       <p class="modal-intro">
-        Select an algorithm below. EiCube applies the exact inverse setup automatically so you can drill recognition and timed execution straight from your next move.
+        Select an algorithm or launch the <strong>Smart Weakest-First Queue</strong>. EiCube sets up the exact inverse automatically and tracks your per-case mastery (${masteredCount}/${combinedAlgorithms.length} mastered).
       </p>
-      <div class="stats-filter-row" role="tablist" aria-label="Choose drill puzzle">
-        ${puzzles
+      <div class="drill-toolbar-row">
+        <div class="stats-filter-row" role="tablist" aria-label="Choose drill puzzle">
+          ${puzzles
+            .map(
+              (p) =>
+                `<button type="button" class="btn btn-sm ${
+                  p === this.activePuzzle ? 'btn-primary' : 'btn-secondary'
+                }" data-drill-puzzle="${p}">${p === 'pyraminx' ? 'Pyraminx' : p}</button>`
+            )
+            .join('')}
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-drill-smart-queue">Focus Weakest Case</button>
+      </div>
+
+      <div class="drill-mastery-filters" role="group" aria-label="Filter by mastery">
+        ${(['all', 'unlearned', 'learning', 'mastered'] as const)
           .map(
-            (p) =>
-              `<button type="button" class="btn btn-sm ${
-                p === this.activePuzzle ? 'btn-primary' : 'btn-secondary'
-              }" data-drill-puzzle="${p}">${p === 'pyraminx' ? 'Pyraminx' : p}</button>`
+            (st) =>
+              `<button type="button" class="btn btn-xs ${
+                this.activeMasteryFilter === st ? 'btn-primary' : 'btn-secondary'
+              }" data-drill-filter="${st}">${st === 'all' ? 'All Cases' : st[0].toUpperCase() + st.slice(1)}</button>`
           )
           .join('')}
       </div>
 
       <div class="drill-cases-grid">
-        ${combinedAlgorithms
-          .map(
-            (alg) => `
+        ${
+          filteredAlgorithms.length === 0
+            ? `<div class="stats-empty-box">No ${this.activeMasteryFilter} cases for ${this.activePuzzle} yet.</div>`
+            : filteredAlgorithms
+                .map((alg) => {
+                  const prog = getCaseProgress(this.masteryMap, alg.id);
+                  const activeAlg = prog.customNotation || alg.notation;
+                  const isEditing = this.editingCaseId === alg.id;
+                  const statsBadge =
+                    prog.attempts > 0 && prog.avgMs !== null
+                      ? `<span class="drill-case-meta">${prog.attempts} reps · avg ${formatSolveTime(prog.avgMs)}</span>`
+                      : '';
+                  return `
           <div class="drill-case-card">
             <div class="drill-case-top">
               <span class="speedcube-category-chip">${alg.category}</span>
               <strong>${alg.name}</strong>
+              <button type="button" class="drill-mastery-pill is-${prog.status}" data-drill-cycle-status="${alg.id}" title="Click to cycle mastery status">${prog.status}</button>
             </div>
             <p class="drill-case-rec">${alg.recognition || alg.description}</p>
-            <div class="drill-case-footer">
-              <code class="drill-case-alg">${alg.notation}</code>
-              <button type="button" class="btn btn-sm btn-primary" data-drill-start="${alg.id}">Start Drill</button>
-            </div>
+            ${statsBadge}
+            ${
+              isEditing
+                ? `<div class="drill-custom-alg-row">
+                    <input type="text" class="tools-scramble-input" data-custom-alg-input="${alg.id}" value="${activeAlg}" aria-label="Custom algorithm for ${alg.name}" />
+                    <button type="button" class="btn btn-xs btn-primary" data-custom-alg-save="${alg.id}">Save</button>
+                    <button type="button" class="btn btn-xs btn-secondary" data-custom-alg-reset="${alg.id}">Reset</button>
+                  </div>`
+                : `<div class="drill-case-footer">
+                    <code class="drill-case-alg" title="${prog.customNotation ? 'Custom algorithm' : 'Default algorithm'}">${activeAlg}${prog.customNotation ? ' ★' : ''}</code>
+                    <div class="drill-case-actions">
+                      <button type="button" class="btn btn-xs btn-secondary" data-drill-edit="${alg.id}">Edit Alg</button>
+                      <button type="button" class="btn btn-sm btn-primary" data-drill-start="${alg.id}">Start Drill</button>
+                    </div>
+                  </div>`
+            }
           </div>
-        `
-          )
-          .join('')}
+        `;
+                })
+                .join('')
+        }
       </div>
     `;
+
+    const launchCase = (item: SpeedcubeAlgorithmItem) => {
+      const prog = getCaseProgress(this.masteryMap, item.id);
+      const effectiveNotation = prog.customNotation || item.notation;
+      const effectiveItem = { ...item, notation: effectiveNotation };
+      const { setupMoves, solutionMoves } = buildDrillMoves(this.activePuzzle, effectiveNotation);
+      this.close();
+      this.onSelectCase({
+        puzzle: this.activePuzzle,
+        item: effectiveItem,
+        setupMoves,
+        solutionMoves,
+      });
+    };
+
+    body.querySelector('#btn-drill-smart-queue')?.addEventListener('click', () => {
+      const targetId = pickWeakestCaseId(
+        combinedAlgorithms.map((a) => a.id),
+        this.masteryMap
+      );
+      const found = combinedAlgorithms.find((a) => a.id === targetId);
+      if (found) {
+        toast.show(`Smart Queue selected: ${found.name}`);
+        launchCase(found);
+      }
+    });
 
     body.querySelectorAll<HTMLButtonElement>('[data-drill-puzzle]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const p = btn.dataset.drillPuzzle as TrainerPuzzleType;
         if (p) {
           this.activePuzzle = p;
+          this.editingCaseId = null;
           this.renderBody();
         }
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-drill-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.drillFilter as 'all' | MasteryStatus;
+        if (f) {
+          this.activeMasteryFilter = f;
+          this.renderBody();
+        }
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-drill-cycle-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.drillCycleStatus;
+        if (!id) return;
+        const curr = getCaseProgress(this.masteryMap, id).status;
+        this.masteryMap = setCaseMasteryStatus(this.masteryMap, id, nextStatusMap[curr]);
+        this.renderBody();
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-drill-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.editingCaseId = btn.dataset.drillEdit || null;
+        this.renderBody();
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-custom-alg-save]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.customAlgSave;
+        if (!id) return;
+        const input = body.querySelector<HTMLInputElement>(`[data-custom-alg-input="${id}"]`);
+        const raw = input?.value.trim() || '';
+        const parsed = parseCustomScramble(raw, this.activePuzzle);
+        if (!parsed.valid) {
+          toast.show(parsed.error || 'Invalid move notation.');
+          return;
+        }
+        this.masteryMap = setCustomCaseNotation(this.masteryMap, id, parsed.normalized);
+        this.editingCaseId = null;
+        toast.show('Saved custom preferred algorithm!');
+        this.renderBody();
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-custom-alg-reset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.customAlgReset;
+        if (!id) return;
+        this.masteryMap = setCustomCaseNotation(this.masteryMap, id, undefined);
+        this.editingCaseId = null;
+        toast.show('Restored default algorithm.');
+        this.renderBody();
       });
     });
 
@@ -214,15 +369,7 @@ export class DrillModal {
       btn.addEventListener('click', () => {
         const algId = btn.dataset.drillStart;
         const item = combinedAlgorithms.find((a) => a.id === algId);
-        if (!item) return;
-        const { setupMoves, solutionMoves } = buildDrillMoves(this.activePuzzle, item.notation);
-        this.close();
-        this.onSelectCase({
-          puzzle: this.activePuzzle,
-          item,
-          setupMoves,
-          solutionMoves,
-        });
+        if (item) launchCase(item);
       });
     });
   }
