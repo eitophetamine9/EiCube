@@ -9,6 +9,7 @@ import { DrillCaseSelection, DrillModal } from './drillModal';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
+import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -562,43 +563,11 @@ export class ControlsManager {
   }
 
   private getPuzzleDisplayName(): string {
-    switch (this.activePuzzle) {
-      case '3x3': return '3×3';
-      case '2x2': return '2×2';
-      case '4x4': return '4×4';
-      case 'pyraminx': return 'Pyraminx';
-    }
+    return getPuzzleDisplayName(this.activePuzzle);
   }
 
   private getMoveGroups(): { id: string; label: string }[] {
-    if (this.activePuzzle === 'pyraminx') {
-      return [
-        { id: 'layers', label: 'Layers' },
-        { id: 'tips', label: 'Tips' },
-        { id: 'rotations', label: 'Rot.' },
-      ];
-    }
-    if (this.activePuzzle === '2x2') {
-      return [
-        { id: 'faces', label: 'Faces' },
-        { id: 'rotations', label: 'Rot.' },
-      ];
-    }
-    if (this.activePuzzle === '4x4') {
-      return [
-        { id: 'faces', label: 'Faces' },
-        { id: 'slices', label: 'Slices' },
-        { id: 'inner', label: 'Inner' },
-        { id: 'wide', label: 'Wide' },
-        { id: 'rotations', label: 'Rot.' },
-      ];
-    }
-    return [
-      { id: 'faces', label: 'Faces' },
-      { id: 'slices', label: 'Slices' },
-      { id: 'wide', label: 'Wide' },
-      { id: 'rotations', label: 'Rot.' },
-    ];
+    return getMoveGroupsForPuzzle(this.activePuzzle);
   }
 
   private renderMoveFilterPills(): string {
@@ -619,26 +588,7 @@ export class ControlsManager {
     getBindDisplay: (act: string) => string,
     titlePrefix: string
   ): string {
-    return `
-      <div class="moves-vertical-grid">
-        ${pairs
-          .map(
-            (p) => `
-          <div class="move-pair-row">
-            <button class="btn-sidebar-move" data-move="${p.move}" title="${titlePrefix} ${p.move}">
-              <span class="move-name">${p.move}</span>
-              <kbd class="key-tag" data-rebind-action="${p.move}">${getBindDisplay(p.move)}</kbd>
-            </button>
-            <button class="btn-sidebar-move btn-prime" data-move="${p.prime}" title="${titlePrefix} ${p.prime}">
-              <span class="move-name">${p.prime}</span>
-              <kbd class="key-tag" data-rebind-action="${p.prime}">${getBindDisplay(p.prime)}</kbd>
-            </button>
-          </div>
-        `
-          )
-          .join('')}
-      </div>
-    `;
+    return renderPairGridMarkup(pairs, getBindDisplay, titlePrefix);
   }
 
   private renderMovesPad(getBindDisplay: (act: string) => string): string {
