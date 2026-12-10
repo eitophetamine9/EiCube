@@ -4,8 +4,9 @@ import { generatePyraminxScramble } from '../cube/pyraminxState';
 import { invertMove, parseAlgorithm } from '../cube/notation';
 import { SettingsManager, formatKeyCode } from './settings';
 import { toast } from './toast';
-import { SessionStatsManager, SolveMoveLog, SolvePenalty, formatSolveTime } from './sessionStats';
+import { SessionStatsManager, SolveMoveLog, SolvePenalty, SolveRecord, formatSolveTime } from './sessionStats';
 import { DrillCaseSelection, DrillModal } from './drillModal';
+import { ReplayController } from './replayModal';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
@@ -22,6 +23,8 @@ export class ControlsManager {
   private settings: SettingsManager;
   private statsManager: SessionStatsManager;
   private drillModal: DrillModal;
+  private replayController: ReplayController;
+  private isReplaying: boolean = false;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMoveGroup: string = 'faces';
   private currentScramble: string = '';
@@ -82,8 +85,29 @@ export class ControlsManager {
           this.setTrainerPuzzle(puzzle);
         }
         this.applyCustomScramble(scramble);
+      },
+      (record) => {
+        this.openReplay(record);
       }
     );
+
+    this.replayController = new ReplayController({
+      onApplyScrambleInstant: (puzzle, scramble) => {
+        this.applyReplayState(puzzle, scramble, [], 0);
+      },
+      onStepForward: (puzzle, move, speedMs) => {
+        this.runReplayMove(puzzle, move, speedMs);
+      },
+      onStepBackward: (puzzle, move, speedMs) => {
+        this.runReplayMove(puzzle, invertMove(move), speedMs);
+      },
+      onSeekToIndex: (puzzle, scramble, moves, targetIndex) => {
+        this.applyReplayState(puzzle, scramble, moves, targetIndex);
+      },
+      onClose: () => {
+        this.isReplaying = false;
+      },
+    });
 
     this.drillModal = new DrillModal((selection) => {
       this.startDrillCase(selection);
@@ -94,7 +118,47 @@ export class ControlsManager {
   }
 
   public isAnyModalOpen(): boolean {
-    return this.statsManager.isOpen() || this.drillModal.isOpen();
+    return this.statsManager.isOpen() || this.drillModal.isOpen() || this.replayController.isOpen();
+  }
+
+  public openReplay(record: SolveRecord): void {
+    const pz = record.puzzle as TrainerPuzzleType;
+    if (pz !== this.activePuzzle && (pz === '3x3' || pz === '2x2' || pz === '4x4' || pz === 'pyraminx')) {
+      this.setTrainerPuzzle(pz);
+    }
+    this.resetTimer();
+    this.isReplaying = true;
+    this.replayController.open(record);
+  }
+
+  private applyReplayState(puzzle: string, scramble: string, moves: string[], targetIndex: number): void {
+    this.isReplaying = true;
+    if (puzzle === 'pyraminx') {
+      this.onExecuteMoveDirect?.('RESET', true);
+      const allTokens = [
+        ...(scramble ? scramble.split(/\s+/).filter(Boolean) : []),
+        ...moves.slice(0, targetIndex),
+      ];
+      allTokens.forEach((t) => this.onExecuteMoveDirect?.(t, true));
+      return;
+    }
+    this.scene.reset();
+    const combined = [scramble, ...moves.slice(0, targetIndex)].filter(Boolean).join(' ');
+    const parsed = parseAlgorithm(combined);
+    if (parsed.length > 0) {
+      this.scene.executeAlgorithm(parsed, true, false);
+    }
+  }
+
+  private runReplayMove(puzzle: string, move: string, speedMs: number): void {
+    this.isReplaying = true;
+    if (puzzle === 'pyraminx') {
+      this.onSpeedChange?.(speedMs);
+      this.onExecuteMoveDirect?.(move, false);
+      return;
+    }
+    this.scene.setTurnDuration(speedMs);
+    this.scene.executeMove(move, false);
   }
 
   getActivePuzzle(): TrainerPuzzleType {
@@ -1538,6 +1602,9 @@ export class ControlsManager {
   }
 
   recordMove(notation: string): void {
+    if (this.isReplaying) {
+      return;
+    }
     if (this.pendingUndoSkipCount > 0) {
       this.pendingUndoSkipCount -= 1;
       this.renderHistory();
