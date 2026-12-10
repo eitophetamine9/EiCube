@@ -365,6 +365,34 @@ export class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.045);
   }
+
+  /**
+   * Subtle WCA inspection timing cues: single tone at 8s, crisp double tone at 12s.
+   */
+  public playInspectionCue(stage: '8s' | '12s'): void {
+    if (this.muted || this.volume <= 0.001) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const output = this.masterGain ?? ctx.destination;
+    const pulses = stage === '8s' ? [0] : [0, 0.13];
+    const freq = stage === '8s' ? 660 : 880;
+
+    pulses.forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.22 * this.volume, now + offset + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.1);
+      osc.connect(gain);
+      gain.connect(output);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.11);
+    });
+  }
 }
 
 export const soundEngine = new SoundEngine();
