@@ -3819,3 +3819,78 @@ body.moves-glossary-body {
 :root[data-theme="dark"] .btn-tag-watch {
   color: #4ade80 !important;
 }
+
+/* v1.3.0 Spaced-Repetition Drill Mastery UI */
+.drill-toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.drill-toolbar-row .stats-filter-row {
+  margin-bottom: 0;
+}
+
+.drill-mastery-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.drill-mastery-pill {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.drill-mastery-pill.is-learning {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+:root[data-theme="dark"] .drill-mastery-pill.is-learning {
+  color: #fbbf24;
+}
+
+.drill-mastery-pill.is-mastered {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.14);
+  color: #15803d;
+}
+
+:root[data-theme="dark"] .drill-mastery-pill.is-mastered {
+  color: #4ade80;
+}
+
+.drill-case-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.drill-case-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.drill-custom-alg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
