@@ -10,6 +10,7 @@ import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
+import { hasActiveStudioTool } from './toolsPopover';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -1644,10 +1645,11 @@ export class ControlsManager {
   private refreshToolsIndicator(): void {
     const dot = this.container.querySelector<HTMLElement>('#tools-active-dot');
     if (!dot) return;
-    const anyActive =
-      this.wcaInspectionEnabled ||
-      this.hintEnabled ||
-      Boolean(this.activeDrill);
+    const anyActive = hasActiveStudioTool({
+      wcaInspectionEnabled: this.wcaInspectionEnabled,
+      hintEnabled: this.hintEnabled,
+      hasActiveDrill: Boolean(this.activeDrill),
+    });
     dot.style.display = anyActive ? 'inline-block' : 'none';
   }
 
