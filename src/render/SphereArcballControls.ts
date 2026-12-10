@@ -222,6 +222,9 @@ export class SphereArcballControls {
 
   private onPointerUp(e: PointerEvent): void {
     this.activePointers.delete(e.pointerId);
+    if (e.type === 'pointercancel') {
+      this.inertiaAngularVel = 0;
+    }
     if (this.activePointers.size === 0) {
       this.prevSphereVec = null;
       this.prevPinchDist = null;
@@ -243,10 +246,11 @@ export class SphereArcballControls {
   }
 
   private zoomByFactor(factor: number): void {
+    const safeFactor = THREE.MathUtils.clamp(factor, 0.72, 1.38);
     const eye = this.camera.position.clone().sub(this.target);
     const len = eye.length();
     if (len < 1e-4) return;
-    const nextLen = THREE.MathUtils.clamp(len * factor, this.minDistance, this.maxDistance);
+    const nextLen = THREE.MathUtils.clamp(len * safeFactor, this.minDistance, this.maxDistance);
     eye.setLength(nextLen);
     this.camera.position.copy(this.target).add(eye);
   }
