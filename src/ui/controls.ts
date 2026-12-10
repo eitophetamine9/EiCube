@@ -339,6 +339,9 @@ export class ControlsManager {
               <button id="btn-daily-scramble" class="btn btn-sm ${this.isDailyChallengeActive ? 'btn-primary' : 'btn-secondary'}" title="Load today's shared Daily Scramble for ${this.getPuzzleDisplayName()}">
                 Daily Scramble
               </button>
+              <button id="btn-replay-last" class="btn btn-sm btn-secondary" title="Watch 3D Replay of your most recent solve">
+                Replay Last Solve
+              </button>
             </div>
             <div class="tools-custom-scramble-row">
               <input type="text" id="input-custom-scramble" class="tools-scramble-input" placeholder="Custom scramble (e.g. R U R' F2)" aria-label="Custom scramble notation" />
@@ -1195,6 +1198,16 @@ export class ControlsManager {
       toast.show(`Loaded ${dateKey} Daily ${this.getPuzzleDisplayName()} Scramble!`);
     });
 
+    this.container.querySelector('#btn-replay-last')?.addEventListener('click', () => {
+      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      if (!latest || !latest.moveLog || latest.moveLog.length === 0) {
+        toast.show('Complete a timed solve first to watch a 3D Replay.');
+        return;
+      }
+      setToolsOpen(false);
+      this.openReplay(latest);
+    });
+
     this.container.querySelector('#btn-drill-hint')?.addEventListener('click', () => {
       this.drillHintRevealed = !this.drillHintRevealed;
       this.refreshDrillBanner();
@@ -1227,6 +1240,16 @@ export class ControlsManager {
       this.refreshStatsPill();
       this.refreshToolsIndicator();
       toast.show(`Loaded ${dateKey} Daily ${this.getPuzzleDisplayName()} Scramble!`);
+    });
+
+    this.container.querySelector('#btn-replay-last')?.addEventListener('click', () => {
+      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      if (!latest || !latest.moveLog || latest.moveLog.length === 0) {
+        toast.show('Complete a timed solve first to watch a 3D Replay.');
+        return;
+      }
+      setToolsOpen(false);
+      this.openReplay(latest);
     });
 
     this.refreshStatsPill();
