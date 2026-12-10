@@ -18,6 +18,9 @@ import { WcaTimerStateMachine } from '../ui/timerController';
 import { analyzeCfopSolve, buildReplayShareUrl, formatReconstructionText, parseReplayQueryParams } from '../cube/reconstruction';
 import { pickWeakestCaseId, recordDrillAttempt, setCustomCaseNotation, DrillMasteryMap } from '../ui/drillMastery';
 import { createEiCubeBackup, restoreEiCubeBackup, validateEiCubeBackup } from '../ui/backup';
+import { getMoveGroupsForPuzzle, getPuzzleDisplayName } from '../ui/movePad';
+import { hasActiveStudioTool } from '../ui/toolsPopover';
+import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
@@ -825,6 +828,35 @@ describe("Rubik's Cube Pure Logic", () => {
     });
     expect(restoredCount).toBe(2);
     expect(dest.get('eicube_theme_v1')).toBe('dark');
+  });
+
+  it('validates MovePad groups, Studio Tools active indicator, warm-light white detection, and date keys', () => {
+    expect(getPuzzleDisplayName('pyraminx')).toBe('Pyraminx');
+    expect(getMoveGroupsForPuzzle('4x4').some((g) => g.id === 'inner')).toBe(true);
+    expect(getMoveGroupsForPuzzle('2x2').length).toBe(2);
+    expect(getMoveGroupsForPuzzle('pyraminx').some((g) => g.id === 'tips')).toBe(true);
+
+    expect(
+      hasActiveStudioTool({
+        wcaInspectionEnabled: false,
+        hintEnabled: false,
+        hasActiveDrill: false,
+        dailyModeActive: false,
+      })
+    ).toBe(false);
+    expect(
+      hasActiveStudioTool({
+        wcaInspectionEnabled: false,
+        hintEnabled: false,
+        hasActiveDrill: false,
+        dailyModeActive: true,
+      })
+    ).toBe(true);
+
+    // Warm indoor bulb white sticker should classify as U (White)
+    expect(classifyRgbColor([232, 224, 212])).toBe('U');
+    expect(getTodayDateKey(new Date(2026, 11, 10))).toBe('2026-12-10');
+    expect(parseReplayQueryParams('?puzzle=3x3')).toBeNull();
   });
 });
 
