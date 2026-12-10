@@ -1,6 +1,6 @@
 import { CubeState } from './cube/CubeState';
 import { RubiksCubeScene } from './render/RubiksCubeScene';
-import { PyraminxScene } from '../src/render/PyraminxScene';
+import type { PyraminxScene } from './render/PyraminxScene';
 import { TabManager } from './ui/tabs';
 import { ControlsManager, TrainerPuzzleType } from './ui/controls';
 import { GuideRenderer } from './ui/guideRenderer';
@@ -33,6 +33,28 @@ document.addEventListener('DOMContentLoaded', () => {
   const cubeState = new CubeState(3);
   let controls: ControlsManager;
   let pyraScene: PyraminxScene | null = null;
+  let pyraScenePromise: Promise<PyraminxScene> | null = null;
+
+  const ensurePyraminxScene = async (): Promise<PyraminxScene> => {
+    if (pyraScene) return pyraScene;
+    if (!pyraScenePromise) {
+      pyraScenePromise = import('./render/PyraminxScene').then(({ PyraminxScene: PyraClass }) => {
+        const instance = new PyraClass(viewportContainer, {
+          onSolvedChange: (isSolved) => {
+            controls?.updateSolvedState(isSolved);
+          },
+          onMoveExecuted: (notation) => {
+            controls?.recordMove(notation);
+          },
+        });
+        instance.setRotateSpeed(settings.getCameraSensitivity());
+        instance.setColorScheme(settings.getColorScheme());
+        pyraScene = instance;
+        return instance;
+      });
+    }
+    return pyraScenePromise;
+  };
 
   const cubeScene = new RubiksCubeScene(viewportContainer, cubeState, {
     onSolvedChange: (isSolved) => {
@@ -48,28 +70,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (puzzle === 'pyraminx') {
       // Hide cube canvas
       cubeScene['renderer'].domElement.style.display = 'none';
+      cubeScene.setActive(false);
 
-      if (!pyraScene) {
-        pyraScene = new PyraminxScene(viewportContainer, {
-          onSolvedChange: (isSolved) => {
-            controls?.updateSolvedState(isSolved);
-          },
-          onMoveExecuted: (notation) => {
-            controls?.recordMove(notation);
-          },
-        });
-        pyraScene.setRotateSpeed(settings.getCameraSensitivity());
-        pyraScene.setColorScheme(settings.getColorScheme());
-      } else {
-        pyraScene['renderer'].domElement.style.display = 'block';
-        pyraScene.setRotateSpeed(settings.getCameraSensitivity());
-        pyraScene.setColorScheme(settings.getColorScheme());
-        pyraScene.reset();
-      }
+      void ensurePyraminxScene().then((scene) => {
+        if (controls.getActivePuzzle() !== 'pyraminx') return;
+        scene['renderer'].domElement.style.display = 'block';
+        scene.setRotateSpeed(settings.getCameraSensitivity());
+        scene.setColorScheme(settings.getColorScheme());
+        scene.reset();
+        scene.setActive(tabManager?.getActiveTab() === 'cube');
+      });
     } else {
       // Hide pyraminx canvas if active
       if (pyraScene) {
         pyraScene['renderer'].domElement.style.display = 'none';
+        pyraScene.setActive(false);
       }
       cubeScene['renderer'].domElement.style.display = 'block';
 
@@ -108,11 +123,13 @@ document.addEventListener('DOMContentLoaded', () => {
       switchTrainerPuzzle(puzzle);
     },
     onExecuteMoveDirect: (move, isScramble) => {
-      if (move === 'RESET') {
-        pyraScene?.reset();
-      } else {
-        pyraScene?.executeMove(move, isScramble);
-      }
+      void ensurePyraminxScene().then((scene) => {
+        if (move === 'RESET') {
+          scene.reset();
+        } else {
+          scene.executeMove(move, isScramble);
+        }
+      });
     },
     onSpeedChange: (val) => {
       pyraScene?.setSpeed(val);
@@ -190,7 +207,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (category === 'pyraminx') {
       const tokens = notation.split(/[\s()]+/).filter(Boolean);
-      tokens.forEach((t) => pyraScene?.executeMove(t));
+      void ensurePyraminxScene().then((scene) => {
+        tokens.forEach((t) => scene.executeMove(t));
+      });
       toast.show(`Ran algorithm on Pyraminx: ${notation}`);
     } else {
       const moves = parseAlgorithm(notation);
