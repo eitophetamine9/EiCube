@@ -196,6 +196,11 @@ export class ControlsManager {
             </div>
             <span id="telemetry-moves-pill" class="telemetry-moves-pill">0 moves</span>
             <span id="telemetry-pb-pill" class="telemetry-pb-pill" title="Best Single for active puzzle">PB --</span>
+            <div id="quick-penalty-group" class="quick-penalty-group" style="display: none;" role="group" aria-label="Last solve penalty">
+              <button type="button" id="btn-quick-plus2" class="btn-quick-pen" title="Toggle +2 penalty on last solve">+2</button>
+              <button type="button" id="btn-quick-dnf" class="btn-quick-pen" title="Toggle DNF on last solve">DNF</button>
+              <button type="button" id="btn-quick-del" class="btn-quick-pen btn-quick-pen-del" title="Delete last solve" aria-label="Delete last solve">×</button>
+            </div>
           </div>
 
           <!-- Quick Action Buttons -->
@@ -860,6 +865,28 @@ export class ControlsManager {
     timerBox?.addEventListener('pointercancel', clearTouchHold);
     timerBox?.addEventListener('pointerleave', () => {
       if (touchHoldState !== 'idle') clearTouchHold();
+    });
+
+    // Quick penalty buttons for the latest solve
+    this.container.querySelector('#btn-quick-plus2')?.addEventListener('click', () => {
+      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      if (!latest) return;
+      this.statsManager.setPenalty(latest.id, '+2');
+      toast.show(latest.penalty === '+2' ? 'Marked last solve +2' : 'Cleared +2 penalty');
+    });
+
+    this.container.querySelector('#btn-quick-dnf')?.addEventListener('click', () => {
+      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      if (!latest) return;
+      this.statsManager.setPenalty(latest.id, 'DNF');
+      toast.show(latest.penalty === 'DNF' ? 'Marked last solve DNF' : 'Cleared DNF penalty');
+    });
+
+    this.container.querySelector('#btn-quick-del')?.addEventListener('click', () => {
+      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      if (!latest) return;
+      this.statsManager.deleteSolve(latest.id);
+      toast.show('Deleted last solve.');
     });
 
     // Scramble button
@@ -1710,6 +1737,16 @@ export class ControlsManager {
     if (pbPill) {
       pbPill.textContent = summary.pb !== null ? `PB ${formatSolveTime(summary.pb)}` : 'PB --';
       pbPill.classList.toggle('has-pb', summary.pb !== null);
+    }
+
+    const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+    const penGroup = this.container.querySelector<HTMLElement>('#quick-penalty-group');
+    if (penGroup) {
+      penGroup.style.display = latest ? 'inline-flex' : 'none';
+      const p2 = penGroup.querySelector<HTMLButtonElement>('#btn-quick-plus2');
+      const dnf = penGroup.querySelector<HTMLButtonElement>('#btn-quick-dnf');
+      p2?.classList.toggle('is-active', latest?.penalty === '+2');
+      dnf?.classList.toggle('is-active', latest?.penalty === 'DNF');
     }
   }
 
