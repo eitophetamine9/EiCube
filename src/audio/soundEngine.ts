@@ -370,7 +370,7 @@ export class SoundEngine {
    * Subtle WCA inspection timing cues: single tone at 8s, crisp double tone at 12s.
    */
   public playInspectionCue(stage: '8s' | '12s'): void {
-    if (this.muted || this.volume <= 0.001) return;
+    if (this.volume <= 0.001) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 

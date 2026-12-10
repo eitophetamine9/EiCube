@@ -5,7 +5,7 @@ import { classifyRgbColor, reclassifyAllFacesWithCenters, STANDARD_FACE_RGB } fr
 import { MOVES_GLOSSARY, MOVE_CATEGORIES, getMoveGifMeta } from '../content/movesGlossaryData';
 import { resolveTurn } from '../cube/moves';
 import { parseAlgorithm, invertAlgorithm } from '../cube/notation';
-import { generateScramble, parseCustomScramble } from '../cube/scramble';
+import { generateScramble, generateDailyScramble, parseCustomScramble } from '../cube/scramble';
 import { resolveCameraFaces } from '../cube/cameraResolver';
 import { CameraVectors, COLOR_SCHEMES, APP_VERSION } from '../cube/types';
 import { GUIDE_DATA } from '../content/guideData';
@@ -13,7 +13,8 @@ import { PyraminxState, generatePyraminxScramble } from '../cube/pyraminxState';
 import { OTHER_CUBES_GUIDES } from '../content/otherCubesData';
 import { PUZZLE_VIDEOS } from '../content/videoData';
 import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '../ui/settings';
-import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson } from '../ui/sessionStats';
+import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson, buildSolveSparklinePoints } from '../ui/sessionStats';
+import { WcaTimerStateMachine } from '../ui/timerController';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
@@ -697,6 +698,51 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(Object.keys(OTHER_CUBES_GUIDES).length).toBeGreaterThanOrEqual(3);
     expect(MOVES_GLOSSARY.length).toBeGreaterThan(15);
     expect(Object.keys(COLOR_SCHEMES).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('validates WCA hold-to-ready state machine, 8s/12s inspection cues, Ao50, sparklines, and deterministic Daily Scrambles', () => {
+    const sm = new WcaTimerStateMachine();
+    expect(sm.beginHold(1000)).toBe('holding');
+    expect(sm.evaluateHold(1200)).toBe('holding');
+    expect(sm.evaluateHold(1310)).toBe('ready');
+    expect(sm.releaseHold(1320)).toBe(true);
+    expect(sm.getHoldState()).toBe('idle');
+
+    sm.startInspection(2000);
+    expect(sm.tickInspection(9900).triggeredCue).toBeNull();
+    expect(sm.tickInspection(10050).triggeredCue).toBe('8s');
+    expect(sm.tickInspection(14050).triggeredCue).toBe('12s');
+    expect(sm.tickInspection(17500).snapshot.penalty).toBe('+2');
+    expect(sm.tickInspection(19200).snapshot.penalty).toBe('DNF');
+    sm.stopInspection();
+
+    // WCA Ao50: 50 solves (47 @ 10s, 3 @ 5s fast, 0 slow + 3 DNFs -> drops 3 fastest & 3 DNFs = 10000ms)
+    const ao50Records: SolveRecord[] = [];
+    for (let i = 0; i < 44; i++) {
+      ao50Records.push({ id: `n-${i}`, timestamp: i, puzzle: '3x3', rawMs: 10000, penalty: 'OK', moves: 45, mode: 'free' });
+    }
+    for (let i = 0; i < 3; i++) {
+      ao50Records.push({ id: `f-${i}`, timestamp: 100 + i, puzzle: '3x3', rawMs: 5000, penalty: 'OK', moves: 40, mode: 'free' });
+      ao50Records.push({ id: `d-${i}`, timestamp: 200 + i, puzzle: '3x3', rawMs: 15000, penalty: 'DNF', moves: 50, mode: 'free' });
+    }
+    expect(calculateWcaAverage(ao50Records, 50)).toBe(10000);
+    // 4th DNF turns Ao50 into DNF (null)
+    ao50Records[0].penalty = 'DNF';
+    expect(calculateWcaAverage(ao50Records, 50)).toBeNull();
+
+    const spark = buildSolveSparklinePoints(ao50Records.slice(1, 20));
+    expect(spark).not.toBeNull();
+    expect(spark!.count).toBeGreaterThan(10);
+
+    // Deterministic Daily Scrambles
+    for (const pz of ['3x3', '2x2', '4x4', 'pyraminx'] as const) {
+      const a = generateDailyScramble(pz, '2026-12-10');
+      const b = generateDailyScramble(pz, '2026-12-10');
+      const c = generateDailyScramble(pz, '2026-12-11');
+      expect(a).toBe(b);
+      expect(a).not.toBe(c);
+      expect(parseCustomScramble(a, pz).valid).toBe(true);
+    }
   });
 });
 

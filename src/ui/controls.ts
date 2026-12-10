@@ -47,8 +47,6 @@ export class ControlsManager {
   private inspectionInterval: number | null = null;
   private inspectionStartTime: number = 0;
   private pendingPenalty: SolvePenalty = 'OK';
-  private playedBeep8s: boolean = false;
-  private playedBeep12s: boolean = false;
 
   // Drill & Hint state
   private activeDrill: DrillCaseSelection | null = null;
@@ -1669,18 +1667,14 @@ export class ControlsManager {
     this.inspectionStartTime = now;
     this.wcaMachine.startInspection(now);
     this.pendingPenalty = 'OK';
-    this.playedBeep8s = false;
-    this.playedBeep12s = false;
     this.updateInspectionDisplay();
 
     this.inspectionInterval = window.setInterval(() => {
       if (!this.isInspecting) return;
       const { snapshot, triggeredCue } = this.wcaMachine.tickInspection(performance.now());
       if (triggeredCue === '8s') {
-        this.playedBeep8s = true;
         soundEngine.playInspectionCue('8s');
       } else if (triggeredCue === '12s') {
-        this.playedBeep12s = true;
         soundEngine.playInspectionCue('12s');
       }
       this.pendingPenalty = snapshot.penalty === 'none' ? 'OK' : snapshot.penalty;
