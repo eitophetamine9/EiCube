@@ -1,6 +1,7 @@
 import { ADVANCED_SPEEDCUBING_DATA, SpeedcubeAlgorithmItem } from '../content/guideData';
 import { invertAlgorithm, parseAlgorithm } from '../cube/notation';
 import { TrainerPuzzleType } from './controls';
+import { attachModalFocusTrap } from './toolsPopover';
 
 export interface DrillCaseSelection {
   puzzle: TrainerPuzzleType;
@@ -76,6 +77,8 @@ export function buildDrillMoves(
 
 export class DrillModal {
   private modalEl: HTMLElement | null = null;
+  private previouslyFocusedEl: HTMLElement | null = null;
+  private detachFocusTrap: (() => void) | null = null;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private onSelectCase: (selection: DrillCaseSelection) => void;
 
@@ -89,15 +92,23 @@ export class DrillModal {
   public open(puzzle?: TrainerPuzzleType): void {
     if (puzzle) this.activePuzzle = puzzle;
     if (!this.modalEl) return;
+    this.previouslyFocusedEl = document.activeElement as HTMLElement | null;
     this.renderBody();
     this.modalEl.classList.add('is-open');
     this.modalEl.setAttribute('aria-hidden', 'false');
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = attachModalFocusTrap(this.modalEl);
+    this.modalEl.querySelector<HTMLButtonElement>('.modal-close')?.focus();
   }
 
   public close(): void {
     if (!this.modalEl) return;
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = null;
     this.modalEl.classList.remove('is-open');
     this.modalEl.setAttribute('aria-hidden', 'true');
+    this.previouslyFocusedEl?.focus();
+    this.previouslyFocusedEl = null;
   }
 
   public isOpen(): boolean {

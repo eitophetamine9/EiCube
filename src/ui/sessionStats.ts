@@ -1,3 +1,5 @@
+import { attachModalFocusTrap } from './toolsPopover';
+
 export type SolvePenalty = 'OK' | '+2' | 'DNF';
 export const SESSION_BUCKETS = ['Main', 'One-Handed', 'Drills'] as const;
 export type SessionBucket = (typeof SESSION_BUCKETS)[number] | string;
@@ -171,6 +173,8 @@ const MAX_STORED_SOLVES = 120;
 export class SessionStatsManager {
   private records: SolveRecord[] = [];
   private modalEl: HTMLElement | null = null;
+  private previouslyFocusedEl: HTMLElement | null = null;
+  private detachFocusTrap: (() => void) | null = null;
   private activeFilterPuzzle: string = '3x3';
   private activeSession: string = 'Main';
   private onChange?: () => void;
@@ -276,15 +280,23 @@ export class SessionStatsManager {
   public open(puzzle?: string): void {
     if (puzzle) this.activeFilterPuzzle = puzzle;
     if (!this.modalEl) return;
+    this.previouslyFocusedEl = document.activeElement as HTMLElement | null;
     this.renderModalBody();
     this.modalEl.classList.add('is-open');
     this.modalEl.setAttribute('aria-hidden', 'false');
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = attachModalFocusTrap(this.modalEl);
+    this.modalEl.querySelector<HTMLButtonElement>('.modal-close')?.focus();
   }
 
   public close(): void {
     if (!this.modalEl) return;
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = null;
     this.modalEl.classList.remove('is-open');
     this.modalEl.setAttribute('aria-hidden', 'true');
+    this.previouslyFocusedEl?.focus();
+    this.previouslyFocusedEl = null;
   }
 
   public isOpen(): boolean {

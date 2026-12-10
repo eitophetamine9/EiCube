@@ -2,6 +2,7 @@ import { toast } from './toast';
 import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
+import { attachModalFocusTrap } from './toolsPopover';
 
 export interface KeybindMap {
   [action: string]: string; // action e.g. 'U', 'U\'', 'D', 'D\'', 'L', 'L\'', 'R', 'R\'', 'F', 'F\'', 'B', 'B\'', 'M', 'E', 'S', etc.
@@ -129,6 +130,8 @@ export class SettingsManager {
   private colorScheme: ColorSchemeId;
   private modalEl: HTMLElement | null = null;
   private isModalOpen: boolean = false;
+  private previouslyFocusedEl: HTMLElement | null = null;
+  private detachFocusTrap: (() => void) | null = null;
   private activePage: 'general' | 'keybinds' = 'general';
   private activeKeybindPuzzle: '3x3' | '2x2' | '4x4' | 'pyraminx' = '3x3';
   private listeningAction: string | null = null;
@@ -301,9 +304,12 @@ export class SettingsManager {
 
   open(initialActionToRebind?: string): void {
     if (!this.modalEl) return;
+    this.previouslyFocusedEl = document.activeElement as HTMLElement | null;
     this.isModalOpen = true;
     this.modalEl.classList.add('is-open');
     this.modalEl.setAttribute('aria-hidden', 'false');
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = attachModalFocusTrap(this.modalEl);
     this.listeningAction = initialActionToRebind || null;
     if (initialActionToRebind) {
       if (/^2[RLUDFB]/i.test(initialActionToRebind)) {
@@ -338,8 +344,12 @@ export class SettingsManager {
     if (!this.modalEl) return;
     this.isModalOpen = false;
     this.listeningAction = null;
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = null;
     this.modalEl.classList.remove('is-open');
     this.modalEl.setAttribute('aria-hidden', 'true');
+    this.previouslyFocusedEl?.focus();
+    this.previouslyFocusedEl = null;
   }
 
   private createModal(): void {
