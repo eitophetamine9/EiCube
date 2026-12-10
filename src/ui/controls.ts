@@ -4,7 +4,7 @@ import { generatePyraminxScramble } from '../cube/pyraminxState';
 import { invertMove, parseAlgorithm } from '../cube/notation';
 import { SettingsManager, formatKeyCode } from './settings';
 import { toast } from './toast';
-import { SessionStatsManager, SolvePenalty, formatSolveTime } from './sessionStats';
+import { SessionStatsManager, SolveMoveLog, SolvePenalty, formatSolveTime } from './sessionStats';
 import { DrillCaseSelection, DrillModal } from './drillModal';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
@@ -31,6 +31,7 @@ export class ControlsManager {
   private wcaMachine: WcaTimerStateMachine = new WcaTimerStateMachine();
   private isDailyChallengeActive: boolean = false;
   private moveHistory: string[] = [];
+  private solveMoveLog: SolveMoveLog[] = [];
   private pendingUndoSkipCount: number = 0;
 
   // Timer & WCA 15s Inspection state
@@ -1550,6 +1551,12 @@ export class ControlsManager {
       this.startTimer();
     }
     this.moveHistory.push(notation);
+    if (this.isTimerRunning) {
+      this.solveMoveLog.push({
+        move: notation,
+        elapsedMs: Math.max(0, Math.round(performance.now() - this.timerStartTime)),
+      });
+    }
     if (this.activeDrill) {
       const expected = this.activeDrill.solutionMoves[this.drillStepIndex];
       if (expected && notation === expected) {
@@ -1563,6 +1570,7 @@ export class ControlsManager {
 
   clearHistory(): void {
     this.moveHistory = [];
+    this.solveMoveLog = [];
     this.renderHistory();
   }
 
@@ -1633,6 +1641,7 @@ export class ControlsManager {
             mode,
             label,
             scramble: this.currentScramble || undefined,
+            moveLog: this.solveMoveLog.length > 0 ? this.solveMoveLog.slice() : undefined,
           });
 
           if (dailyDate && penalty !== 'DNF') {
@@ -1859,6 +1868,7 @@ export class ControlsManager {
   private startTimer(): void {
     if (this.isTimerRunning) return;
     this.isTimerRunning = true;
+    this.solveMoveLog = [];
     this.timerStartTime = performance.now() - this.timerElapsedMs;
     const label = this.container.querySelector<HTMLElement>('.timer-label');
     if (label) label.textContent = 'TIMER';
