@@ -802,6 +802,66 @@ export class ControlsManager {
       });
     });
 
+    // Touch / pointer hold-to-ready on timer capsule (Stackmat-style mobile & desktop support)
+    const timerBox = this.container.querySelector<HTMLElement>('.timer-box');
+    let touchHoldTimer: number | null = null;
+    let touchHoldState: 'idle' | 'holding' | 'ready' = 'idle';
+    const clearTouchHold = () => {
+      if (touchHoldTimer !== null) {
+        clearTimeout(touchHoldTimer);
+        touchHoldTimer = null;
+      }
+      touchHoldState = 'idle';
+      timerBox?.classList.remove('is-holding', 'is-ready');
+    };
+    timerBox?.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement | null)?.closest('#btn-timer-reset')) return;
+      if (this.isTimerRunning) {
+        this.stopTimer();
+        const finalMs = Math.round(this.timerElapsedMs);
+        const penalty = this.pendingPenalty;
+        this.pendingPenalty = 'OK';
+        this.statsManager.addSolve({
+          puzzle: this.activePuzzle,
+          rawMs: finalMs,
+          penalty,
+          moves: this.moveHistory.length,
+          mode: this.activeDrill ? 'drill' : 'free',
+          label: this.activeDrill ? this.activeDrill.item.name : 'Touch Timer',
+          scramble: this.currentScramble || undefined,
+        });
+        soundEngine.playSolvedChime();
+        toast.show(`Timer stopped: ${this.formatTime(finalMs)}`);
+        return;
+      }
+      clearTouchHold();
+      touchHoldState = 'holding';
+      timerBox.classList.add('is-holding');
+      touchHoldTimer = window.setTimeout(() => {
+        touchHoldState = 'ready';
+        timerBox.classList.remove('is-holding');
+        timerBox.classList.add('is-ready');
+      }, 300);
+    });
+    timerBox?.addEventListener('pointerup', () => {
+      if (touchHoldState === 'ready') {
+        clearTouchHold();
+        if (this.isInspecting) {
+          this.finishInspectionAndStartTimer();
+        } else {
+          this.timerElapsedMs = 0;
+          this.isAwaitingFirstMoveAfterScramble = false;
+          this.startTimer();
+        }
+      } else {
+        clearTouchHold();
+      }
+    });
+    timerBox?.addEventListener('pointercancel', clearTouchHold);
+    timerBox?.addEventListener('pointerleave', () => {
+      if (touchHoldState !== 'idle') clearTouchHold();
+    });
+
     // Scramble button
     this.container.querySelector('#btn-scramble')?.addEventListener('click', () => {
       this.handleScramble();
