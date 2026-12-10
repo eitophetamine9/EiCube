@@ -936,20 +936,7 @@ body {
   justify-content: center;
 }
 
-/* Puzzle Switcher inside Floating Bar */
-.puzzle-mini-picker {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  background: var(--bg-surface-soft);
-  border: 1px solid var(--border-subtle);
-  padding: 3px;
-  border-radius: var(--radius-pill);
-}
-
-.picker-label {
-  display: none;
-}
+/* Segmented Picker Buttons */
 
 .btn-picker {
   display: inline-flex;
@@ -2564,8 +2551,7 @@ body {
    Modals, Tips & Onboarding Tour
    ========================================================================== */
 
-.modal-backdrop,
-.tutorial-backdrop {
+.modal-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(17, 24, 28, 0.38);
@@ -2581,14 +2567,12 @@ body {
   transition: opacity var(--transition-normal);
 }
 
-.modal-backdrop.is-open,
-.tutorial-backdrop.is-open {
+.modal-backdrop.is-open {
   opacity: 1;
   pointer-events: auto;
 }
 
-.modal-card,
-.tutorial-card {
+.modal-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
@@ -2601,8 +2585,7 @@ body {
   transition: transform var(--transition-normal);
 }
 
-.modal-backdrop.is-open .modal-card,
-.tutorial-backdrop.is-open .tutorial-card {
+.modal-backdrop.is-open .modal-card {
   transform: translateY(0) scale(1);
 }
 
@@ -3472,8 +3455,7 @@ body {
   cursor: pointer;
 }
 
-:root[data-theme="dark"] .modal-backdrop,
-:root[data-theme="dark"] .tutorial-backdrop {
+:root[data-theme="dark"] .modal-backdrop {
   background: rgba(5, 7, 9, 0.72);
 }
 
