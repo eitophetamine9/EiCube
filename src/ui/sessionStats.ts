@@ -402,10 +402,10 @@ export class SessionStatsManager {
       this.clearPuzzle(this.activeFilterPuzzle);
     });
     modal.querySelector('#btn-export-stats-csv')?.addEventListener('click', () => {
-      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.2.0.csv', 'text/csv;charset=utf-8');
+      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.3.0.csv', 'text/csv;charset=utf-8');
     });
     modal.querySelector('#btn-export-stats-json')?.addEventListener('click', () => {
-      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.2.0.json', 'application/json;charset=utf-8');
+      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.3.0.json', 'application/json;charset=utf-8');
     });
     modal.addEventListener('click', (e) => {
       if (e.target === modal) this.close();
