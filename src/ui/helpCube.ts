@@ -852,18 +852,32 @@ export class HelpCubeManager {
     }
     if (!netContainer) return;
 
+    const expectedPerColor = this.puzzleSize * this.puzzleSize;
+    const colorCounts: Record<Face, number> = { U: 0, D: 0, F: 0, B: 0, R: 0, L: 0 };
+    FACE_ORDER.forEach((f) => {
+      this.net[f].forEach((c) => {
+        colorCounts[c] = (colorCounts[c] || 0) + 1;
+      });
+    });
+
     const renderFaceNet = (face: Face, areaClass: string) => {
       const cells = this.net[face]
         .map((c, idx) => {
           const isCenter = this.puzzleSize === 3 && idx === 4;
+          const isConflict = !isCenter && colorCounts[c] > expectedPerColor;
+          const tooltip = isCenter
+            ? `${FACE_LABELS[face].colorName} center (fixed)`
+            : isConflict
+              ? `Too many ${FACE_LABELS[c].colorName} stickers (${colorCounts[c]}/${expectedPerColor}) — click to set ${FACE_LABELS[this.activeBrush].colorName}`
+              : `Click to set ${FACE_LABELS[this.activeBrush].colorName}`;
           return `
             <button
               type="button"
-              class="net-sticker ${isCenter ? 'is-center' : ''}"
+              class="net-sticker ${isCenter ? 'is-center' : ''} ${isConflict ? 'is-conflict' : ''}"
               style="background:${BRUSH_HEX[c]}"
               data-net-face="${face}"
               data-net-idx="${idx}"
-              title="${isCenter ? `${FACE_LABELS[face].colorName} center (fixed)` : `Click to set ${FACE_LABELS[this.activeBrush].colorName}`}"
+              title="${tooltip}"
               ${isCenter ? 'disabled' : ''}
             >${isCenter ? face : ''}</button>
           `;

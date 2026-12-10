@@ -835,3 +835,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+.net-sticker.is-conflict {
+  outline: 2.5px solid #ef4444;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+}
