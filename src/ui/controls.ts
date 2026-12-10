@@ -108,6 +108,15 @@ export class ControlsManager {
 
   setTrainerPuzzle(puzzle: TrainerPuzzleType, skipNotify: boolean = false): void {
     if (this.activePuzzle === puzzle) return;
+    if (this.spaceHoldTimer !== null) {
+      clearTimeout(this.spaceHoldTimer);
+      this.spaceHoldTimer = null;
+    }
+    this.spaceHoldState = 'idle';
+    this.activeDrill = null;
+    this.drillStepIndex = 0;
+    this.drillHintRevealed = false;
+    this.currentScramble = '';
     this.activePuzzle = puzzle;
     this.activeMoveGroup = puzzle === 'pyraminx' ? 'layers' : 'faces';
     this.clearHistory();
