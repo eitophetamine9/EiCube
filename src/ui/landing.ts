@@ -1,3 +1,4 @@
+﻿import '../styles/landing.css';
 import { CubeState } from '../cube/CubeState';
 import { RubiksCubeScene } from '../render/RubiksCubeScene';
 import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
@@ -54,7 +55,7 @@ export class LandingPageManager {
               </h1>
               <p class="landing-subhead">3D cubing in browser.</p>
               <p class="landing-lead">
-                Practice 2x2, 3x3, 4x4, and Pyraminx with quaternion full-sphere camera rotation, WCA 15-second inspection, tactile turn SFX, and OLL/PLL drills — no account required.
+                Practice 2x2, 3x3, 4x4, and Pyraminx with quaternion full-sphere camera rotation, WCA 15-second inspection, tactile turn SFX, and OLL/PLL drills â€” no account required.
               </p>
 
               <div class="landing-hero-actions">
@@ -94,7 +95,7 @@ export class LandingPageManager {
                 <div class="landing-stage-topbar">
                   <span class="landing-stage-badge">
                     <span class="landing-live-dot" aria-hidden="true"></span>
-                    Interactive Stage • Drag in 3D
+                    Interactive Stage â€¢ Drag in 3D
                   </span>
                   <div class="landing-stage-top-actions">
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-landing-demo-turn">Run Trigger</button>
@@ -222,7 +223,7 @@ export class LandingPageManager {
           <div class="landing-wrap landing-footer-inner">
             <div class="landing-footer-brand">
               <strong>EiCube</strong>
-              <span>Browser 3D Puzzle Trainer • ${APP_VERSION}</span>
+              <span>Browser 3D Puzzle Trainer â€¢ ${APP_VERSION}</span>
             </div>
             <div class="landing-footer-links">
               <button type="button" class="btn-text-sm" id="btn-landing-footer-learn">Learn Puzzles</button>
