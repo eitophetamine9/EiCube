@@ -143,3 +143,69 @@ export function analyzeCfopSolve(
     splits,
   };
 }
+
+export interface ReplaySharePayload {
+  puzzle: string;
+  scramble: string;
+  moves: string[];
+  rawMs?: number;
+}
+
+export function formatReconstructionText(params: {
+  puzzle: string;
+  scramble?: string;
+  moveLog: SolveMoveLog[];
+  rawMs: number;
+  penalty?: string;
+  analysis?: SolveAnalysis;
+}): string {
+  const sec = (params.rawMs / 1000).toFixed(2);
+  const pen = params.penalty && params.penalty !== 'OK' ? ` (${params.penalty})` : '';
+  const movesStr = params.moveLog.map((m) => m.move).join(' ');
+  const lines: string[] = [
+    `EiCube ${params.puzzle} Solve Reconstruction — ${sec}s${pen}`,
+    `Scramble: ${params.scramble || '(custom state)'}`,
+    `Solution (${params.moveLog.length} moves): ${movesStr || '(no move log)'}`,
+  ];
+
+  if (params.analysis && params.analysis.splits.length > 0) {
+    lines.push(`Overall TPS: ${params.analysis.tps.toFixed(2)}`);
+    lines.push('Splits:');
+    for (const s of params.analysis.splits) {
+      lines.push(
+        `  ${s.phase}: ${s.moves} moves in ${(s.durationMs / 1000).toFixed(2)}s (${s.tps.toFixed(1)} TPS)`
+      );
+    }
+  }
+
+  return lines.join('\n');
+}
+
+export function buildReplayShareUrl(originPath: string, payload: ReplaySharePayload): string {
+  const qs = new URLSearchParams();
+  qs.set('puzzle', payload.puzzle);
+  if (payload.scramble) qs.set('scramble', payload.scramble);
+  if (payload.moves.length > 0) qs.set('replay', payload.moves.join(' '));
+  if (payload.rawMs && payload.rawMs > 0) qs.set('time', String(Math.round(payload.rawMs)));
+  return `${originPath}?${qs.toString()}`;
+}
+
+export function parseReplayQueryParams(search: string): ReplaySharePayload | null {
+  const qs = new URLSearchParams(search);
+  const replayRaw = qs.get('replay');
+  if (!replayRaw) return null;
+  const moves = replayRaw
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (moves.length === 0) return null;
+  const puzzle = qs.get('puzzle') || '3x3';
+  const scramble = qs.get('scramble') || '';
+  const timeVal = Number(qs.get('time'));
+  return {
+    puzzle,
+    scramble,
+    moves,
+    rawMs: Number.isFinite(timeVal) && timeVal > 0 ? timeVal : undefined,
+  };
+}
