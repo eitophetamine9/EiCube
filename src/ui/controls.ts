@@ -1,5 +1,5 @@
 import { RubiksCubeScene } from '../render/RubiksCubeScene';
-import { generateScramble, parseCustomScramble } from '../cube/scramble';
+import { generateDailyScramble, generateScramble, getTodayDateKey, parseCustomScramble } from '../cube/scramble';
 import { generatePyraminxScramble } from '../cube/pyraminxState';
 import { invertMove, parseAlgorithm } from '../cube/notation';
 import { SettingsManager, formatKeyCode } from './settings';
@@ -12,6 +12,7 @@ import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/sou
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
+import { getDailyResult, recordDailySolve } from './dailyChallenge';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -28,6 +29,7 @@ export class ControlsManager {
   private onExecuteMoveDirect?: (move: string, isScramble?: boolean) => void;
   private onSpeedChange?: (speedMs: number) => void;
   private wcaMachine: WcaTimerStateMachine = new WcaTimerStateMachine();
+  private isDailyChallengeActive: boolean = false;
   private moveHistory: string[] = [];
   private pendingUndoSkipCount: number = 0;
 
@@ -120,8 +122,12 @@ export class ControlsManager {
     this.drillStepIndex = 0;
     this.drillHintRevealed = false;
     this.currentScramble = '';
+    this.isDailyChallengeActive = false;
     this.activePuzzle = puzzle;
     this.activeMoveGroup = puzzle === 'pyraminx' ? 'layers' : 'faces';
+    this.isDailyChallengeActive = false;
+    const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+    if (labelEl) labelEl.textContent = 'Scramble:';
     this.clearHistory();
     this.resetTimer();
     this.render();
@@ -266,6 +272,9 @@ export class ControlsManager {
               </button>
               <button id="btn-toggle-hint" class="btn btn-sm ${this.hintEnabled ? 'btn-primary' : 'btn-secondary'}" aria-pressed="${this.hintEnabled}" title="Toggle Next Move Hint">
                 Next-Move Hint
+              </button>
+              <button id="btn-daily-scramble" class="btn btn-sm ${this.isDailyChallengeActive ? 'btn-primary' : 'btn-secondary'}" title="Load today's shared Daily Scramble for ${this.getPuzzleDisplayName()}">
+                Daily Scramble
               </button>
             </div>
             <div class="tools-custom-scramble-row">
@@ -869,21 +878,51 @@ export class ControlsManager {
 
     // Quick penalty buttons for the latest solve
     this.container.querySelector('#btn-quick-plus2')?.addEventListener('click', () => {
-      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      const dailyBtn = this.container.querySelector<HTMLButtonElement>('#btn-daily-scramble');
+    if (dailyBtn) {
+      const todayRes = getDailyResult(this.activePuzzle);
+      dailyBtn.textContent = todayRes
+        ? `Daily (${formatSolveTime(todayRes.bestMs)})`
+        : 'Daily Scramble';
+      dailyBtn.classList.toggle('btn-primary', this.isDailyChallengeActive);
+      dailyBtn.classList.toggle('btn-secondary', !this.isDailyChallengeActive);
+    }
+
+    const latest = this.statsManager.getLatestSolve(this.activePuzzle);
       if (!latest) return;
       this.statsManager.setPenalty(latest.id, '+2');
       toast.show(latest.penalty === '+2' ? 'Marked last solve +2' : 'Cleared +2 penalty');
     });
 
     this.container.querySelector('#btn-quick-dnf')?.addEventListener('click', () => {
-      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      const dailyBtn = this.container.querySelector<HTMLButtonElement>('#btn-daily-scramble');
+    if (dailyBtn) {
+      const todayRes = getDailyResult(this.activePuzzle);
+      dailyBtn.textContent = todayRes
+        ? `Daily (${formatSolveTime(todayRes.bestMs)})`
+        : 'Daily Scramble';
+      dailyBtn.classList.toggle('btn-primary', this.isDailyChallengeActive);
+      dailyBtn.classList.toggle('btn-secondary', !this.isDailyChallengeActive);
+    }
+
+    const latest = this.statsManager.getLatestSolve(this.activePuzzle);
       if (!latest) return;
       this.statsManager.setPenalty(latest.id, 'DNF');
       toast.show(latest.penalty === 'DNF' ? 'Marked last solve DNF' : 'Cleared DNF penalty');
     });
 
     this.container.querySelector('#btn-quick-del')?.addEventListener('click', () => {
-      const latest = this.statsManager.getLatestSolve(this.activePuzzle);
+      const dailyBtn = this.container.querySelector<HTMLButtonElement>('#btn-daily-scramble');
+    if (dailyBtn) {
+      const todayRes = getDailyResult(this.activePuzzle);
+      dailyBtn.textContent = todayRes
+        ? `Daily (${formatSolveTime(todayRes.bestMs)})`
+        : 'Daily Scramble';
+      dailyBtn.classList.toggle('btn-primary', this.isDailyChallengeActive);
+      dailyBtn.classList.toggle('btn-secondary', !this.isDailyChallengeActive);
+    }
+
+    const latest = this.statsManager.getLatestSolve(this.activePuzzle);
       if (!latest) return;
       this.statsManager.deleteSolve(latest.id);
       toast.show('Deleted last solve.');
@@ -1080,6 +1119,19 @@ export class ControlsManager {
       this.refreshToolsIndicator();
     });
 
+    this.container.querySelector('#btn-daily-scramble')?.addEventListener('click', () => {
+      const dateKey = getTodayDateKey();
+      const dailyScramble = generateDailyScramble(this.activePuzzle, dateKey);
+      this.isDailyChallengeActive = true;
+      this.applyCustomScramble(dailyScramble);
+      this.isDailyChallengeActive = true;
+      const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+      if (labelEl) labelEl.textContent = `Daily (${dateKey}):`;
+      this.refreshStatsPill();
+      this.refreshToolsIndicator();
+      toast.show(`Loaded ${dateKey} Daily ${this.getPuzzleDisplayName()} Scramble!`);
+    });
+
     this.container.querySelector('#btn-drill-hint')?.addEventListener('click', () => {
       this.drillHintRevealed = !this.drillHintRevealed;
       this.refreshDrillBanner();
@@ -1099,6 +1151,19 @@ export class ControlsManager {
       this.refreshDrillBanner();
       this.refreshHintBanner();
       this.refreshToolsIndicator();
+    });
+
+    this.container.querySelector('#btn-daily-scramble')?.addEventListener('click', () => {
+      const dateKey = getTodayDateKey();
+      const dailyScramble = generateDailyScramble(this.activePuzzle, dateKey);
+      this.isDailyChallengeActive = true;
+      this.applyCustomScramble(dailyScramble);
+      this.isDailyChallengeActive = true;
+      const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+      if (labelEl) labelEl.textContent = `Daily (${dateKey}):`;
+      this.refreshStatsPill();
+      this.refreshToolsIndicator();
+      toast.show(`Loaded ${dateKey} Daily ${this.getPuzzleDisplayName()} Scramble!`);
     });
 
     this.refreshStatsPill();
@@ -1151,7 +1216,10 @@ export class ControlsManager {
 
     // Clear history button
     this.container.querySelector('#btn-clear-history')?.addEventListener('click', () => {
-      this.clearHistory();
+      this.isDailyChallengeActive = false;
+    const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+    if (labelEl) labelEl.textContent = 'Scramble:';
+    this.clearHistory();
     });
 
     // Mobile Dock & Drawers
@@ -1336,6 +1404,9 @@ export class ControlsManager {
 
   handleScramble(): void {
     // Clear move history so scramble moves are never shown or recorded in user history
+    this.isDailyChallengeActive = false;
+    const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+    if (labelEl) labelEl.textContent = 'Scramble:';
     this.clearHistory();
 
     let scramble = '';
@@ -1380,6 +1451,9 @@ export class ControlsManager {
       return false;
     }
 
+    this.isDailyChallengeActive = false;
+    const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+    if (labelEl) labelEl.textContent = 'Scramble:';
     this.clearHistory();
     this.stopInspection();
     if (this.activePuzzle === 'pyraminx') {
@@ -1546,7 +1620,12 @@ export class ControlsManager {
           const penalty = this.pendingPenalty;
           this.pendingPenalty = 'OK';
           const mode = this.activeDrill ? 'drill' : 'free';
-          const label = this.activeDrill ? this.activeDrill.item.name : undefined;
+          const dailyDate = this.isDailyChallengeActive ? getTodayDateKey() : null;
+          const label = this.activeDrill
+            ? this.activeDrill.item.name
+            : dailyDate
+              ? `Daily ${dailyDate}`
+              : undefined;
 
           this.statsManager.addSolve({
             puzzle: this.activePuzzle,
@@ -1557,6 +1636,13 @@ export class ControlsManager {
             label,
             scramble: this.currentScramble || undefined,
           });
+
+          if (dailyDate && penalty !== 'DNF') {
+            const effectiveMs = penalty === '+2' ? finalMs + 2000 : finalMs;
+            const dailyRes = recordDailySolve(this.activePuzzle, effectiveMs, this.moveHistory.length, dailyDate);
+            toast.show(`Daily ${this.getPuzzleDisplayName()} Solved! Best today: ${formatSolveTime(dailyRes.bestMs)}`);
+          }
+          this.isDailyChallengeActive = false;
 
           const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
           soundEngine.playSolvedChime();
@@ -1645,7 +1731,10 @@ export class ControlsManager {
     if (selection.puzzle !== this.activePuzzle) {
       this.setTrainerPuzzle(selection.puzzle);
     } else {
-      this.clearHistory();
+      this.isDailyChallengeActive = false;
+    const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
+    if (labelEl) labelEl.textContent = 'Scramble:';
+    this.clearHistory();
       if (this.activePuzzle === 'pyraminx') {
         this.onExecuteMoveDirect?.('RESET');
       } else {
@@ -1739,6 +1828,16 @@ export class ControlsManager {
       pbPill.classList.toggle('has-pb', summary.pb !== null);
     }
 
+    const dailyBtn = this.container.querySelector<HTMLButtonElement>('#btn-daily-scramble');
+    if (dailyBtn) {
+      const todayRes = getDailyResult(this.activePuzzle);
+      dailyBtn.textContent = todayRes
+        ? `Daily (${formatSolveTime(todayRes.bestMs)})`
+        : 'Daily Scramble';
+      dailyBtn.classList.toggle('btn-primary', this.isDailyChallengeActive);
+      dailyBtn.classList.toggle('btn-secondary', !this.isDailyChallengeActive);
+    }
+
     const latest = this.statsManager.getLatestSolve(this.activePuzzle);
     const penGroup = this.container.querySelector<HTMLElement>('#quick-penalty-group');
     if (penGroup) {
@@ -1757,6 +1856,7 @@ export class ControlsManager {
       wcaInspectionEnabled: this.wcaInspectionEnabled,
       hintEnabled: this.hintEnabled,
       hasActiveDrill: Boolean(this.activeDrill),
+      dailyModeActive: this.isDailyChallengeActive,
     });
     dot.style.display = anyActive ? 'inline-block' : 'none';
   }
