@@ -1,0 +1,26 @@
+{
+  "name": "EiCube — 3D Speedcubing Trainer",
+  "short_name": "EiCube",
+  "description": "Zero-login 3D twisty puzzle trainer for 2x2, 3x3, 4x4, and Pyraminx with WCA timing, 3D Solve Replay, Algorithm Mastery Drills, and offline support.",
+  "start_url": "./?tab=cube",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040A06",
+  "theme_color": "#22c55e",
+  "categories": ["games", "education", "utilities"],
+  "icons": [
+    {
+      "src": "./eicube-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "64x64 128x128 256x256 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
