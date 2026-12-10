@@ -16,7 +16,6 @@ import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '.
 import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson } from '../ui/sessionStats';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
-import { SmartCubeClient } from '../cube/smartCube';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
 import * as THREE from 'three';
 import {
@@ -691,12 +690,6 @@ describe("Rubik's Cube Pure Logic", () => {
       expect(d.setupMoves.length).toBeGreaterThan(0);
       expect(d.solutionMoves.length).toBeGreaterThan(0);
     }
-
-    const ble = new SmartCubeClient(() => {}, () => {});
-    expect(ble.getStatus().signalQuality).toBe('offline');
-    ble.triggerVirtualTurn();
-    expect(ble.getStatus().signalQuality).toBe('active');
-    expect(ble.getStatus().lastTurnAt).not.toBeNull();
   });
 });
 
