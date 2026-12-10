@@ -73,7 +73,7 @@ export function analyzeCfopSolve(
 
   const state = new CubeState(3);
   for (const m of parseAlgorithm(scramble)) {
-    const turn = resolveTurn(m.notation, 3);
+    const turn = resolveTurn(m, undefined, 3);
     if (turn) state.applyTurn(turn.axis, turn.layers, turn.angle);
   }
 
@@ -85,7 +85,7 @@ export function analyzeCfopSolve(
   for (let i = 0; i < moveLog.length; i++) {
     const parsed = parseAlgorithm(moveLog[i].move);
     for (const m of parsed) {
-      const turn = resolveTurn(m.notation, 3);
+      const turn = resolveTurn(m, undefined, 3);
       if (turn) state.applyTurn(turn.axis, turn.layers, turn.angle);
     }
 

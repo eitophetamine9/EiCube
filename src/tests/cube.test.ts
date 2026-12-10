@@ -15,6 +15,7 @@ import { PUZZLE_VIDEOS } from '../content/videoData';
 import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '../ui/settings';
 import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson, buildSolveSparklinePoints } from '../ui/sessionStats';
 import { WcaTimerStateMachine } from '../ui/timerController';
+import { analyzeCfopSolve, buildReplayShareUrl, formatReconstructionText, parseReplayQueryParams } from '../cube/reconstruction';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
@@ -743,6 +744,41 @@ describe("Rubik's Cube Pure Logic", () => {
       expect(a).not.toBe(c);
       expect(parseCustomScramble(a, pz).valid).toBe(true);
     }
+  });
+
+  it('analyzes 3x3 CFOP solve timelines and round-trips reconstruction text and replay URLs', () => {
+    const scramble = "R U R' U'";
+    const solutionMoves = ['U', 'R', "U'", "R'"];
+    const moveLog = solutionMoves.map((move, i) => ({ move, elapsedMs: (i + 1) * 250 }));
+    const analysis = analyzeCfopSolve(scramble, moveLog, 1000);
+    expect(analysis.totalMoves).toBe(4);
+    expect(analysis.tps).toBe(4);
+    expect(analysis.splits.length).toBeGreaterThan(0);
+
+    const recon = formatReconstructionText({
+      puzzle: '3x3',
+      scramble,
+      moveLog,
+      rawMs: 1000,
+      penalty: 'OK',
+      analysis,
+    });
+    expect(recon).toContain('EiCube 3x3 Solve Reconstruction');
+    expect(recon).toContain("Scramble: R U R' U'");
+    expect(recon).toContain("U R U' R'");
+
+    const url = buildReplayShareUrl('https://eicube.vercel.app/', {
+      puzzle: '3x3',
+      scramble,
+      moves: solutionMoves,
+      rawMs: 1000,
+    });
+    const parsed = parseReplayQueryParams(new URL(url).search);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.puzzle).toBe('3x3');
+    expect(parsed!.scramble).toBe(scramble);
+    expect(parsed!.moves).toEqual(solutionMoves);
+    expect(parsed!.rawMs).toBe(1000);
   });
 });
 

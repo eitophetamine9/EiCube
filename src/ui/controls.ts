@@ -142,7 +142,7 @@ export class ControlsManager {
       allTokens.forEach((t) => this.onExecuteMoveDirect?.(t, true));
       return;
     }
-    this.scene.reset();
+    this.scene.resetCube();
     const combined = [scramble, ...moves.slice(0, targetIndex)].filter(Boolean).join(' ');
     const parsed = parseAlgorithm(combined);
     if (parsed.length > 0) {
@@ -157,7 +157,7 @@ export class ControlsManager {
       this.onExecuteMoveDirect?.(move, false);
       return;
     }
-    this.scene.setTurnDuration(speedMs);
+    this.scene.setSpeed(speedMs);
     this.scene.executeMove(move, false);
   }
 
