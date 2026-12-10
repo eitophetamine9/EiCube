@@ -8,6 +8,7 @@ import { SettingsManager } from './ui/settings';
 import { TutorialOverlay } from './ui/tutorial';
 import { TipsModal } from './ui/tipsModal';
 import { parseAlgorithm } from './cube/notation';
+import { parseReplayQueryParams } from './cube/reconstruction';
 import { toast } from './ui/toast';
 import { initThemeControls } from './ui/theme';
 import { MatrixBackdrop } from './ui/matrixBackdrop';
@@ -405,12 +406,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 10. Optional deep link from Move Glossary page (?puzzle=...&try=...)
+  // 10. Optional deep links (?puzzle=...&scramble=...&alg=...&replay=...&try=...)
   const params = new URLSearchParams(window.location.search);
   const reqPuzzle = params.get('puzzle') as TrainerPuzzleType | null;
   const reqTryMove = params.get('try');
   const reqScramble = params.get('scramble');
+  const reqAlg = params.get('alg');
   const reqTab = params.get('tab');
+  const replayPayload = parseReplayQueryParams(window.location.search);
+
   if (reqPuzzle && ['3x3', '2x2', '4x4', 'pyraminx'].includes(reqPuzzle)) {
     controls.setTrainerPuzzle(reqPuzzle);
     switchTrainerPuzzle(reqPuzzle);
@@ -418,11 +422,47 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (reqTab === 'cube' || reqTab === 'learn' || reqTab === 'help') {
     tabManager.setTab(reqTab);
   }
-  if (reqScramble) {
+
+  if (replayPayload) {
+    tabManager.setTab('cube');
+    setTimeout(() => {
+      controls.openReplay({
+        id: 'shared-replay',
+        timestamp: Date.now(),
+        puzzle: replayPayload.puzzle,
+        rawMs: replayPayload.rawMs ?? replayPayload.moves.length * 250,
+        penalty: 'OK',
+        moves: replayPayload.moves.length,
+        mode: 'free',
+        scramble: replayPayload.scramble || undefined,
+        moveLog: replayPayload.moves.map((move, i) => ({
+          move,
+          elapsedMs: (i + 1) * 250,
+        })),
+      });
+      toast.show(`Loaded shared ${replayPayload.puzzle} 3D Replay!`);
+    }, 320);
+  } else if (reqScramble) {
     tabManager.setTab('cube');
     setTimeout(() => {
       controls.applyCustomScramble(reqScramble);
     }, 300);
+  } else if (reqAlg) {
+    tabManager.setTab('cube');
+    setTimeout(() => {
+      if (controls.getActivePuzzle() === 'pyraminx') {
+        const tokens = reqAlg.split(/\s+/).filter(Boolean);
+        void ensurePyraminxScene().then((scene) => {
+          tokens.forEach((t) => scene.executeMove(t));
+        });
+      } else {
+        const parsed = parseAlgorithm(reqAlg);
+        if (parsed.length > 0) {
+          cubeScene.executeAlgorithm(parsed, false, false);
+        }
+      }
+      toast.show(`Running shared algorithm: ${reqAlg}`);
+    }, 340);
   } else if (reqTryMove) {
     tabManager.setTab('cube');
     setTimeout(() => {
