@@ -34,6 +34,7 @@ export class TutorialOverlay {
   private currentStep: number = 0;
   private isOpenState: boolean = false;
   private isTransitioning: boolean = false;
+  private lastViewportMobile: boolean = false;
   private options: TutorialOptions;
   private repositionRaf: number | null = null;
 
@@ -148,6 +149,12 @@ export class TutorialOverlay {
     if (this.repositionRaf !== null) cancelAnimationFrame(this.repositionRaf);
     this.repositionRaf = requestAnimationFrame(() => {
       this.repositionRaf = null;
+      const nowMobile = this.isMobileView();
+      if (nowMobile !== this.lastViewportMobile) {
+        this.lastViewportMobile = nowMobile;
+        this.renderStep(false);
+        return;
+      }
       this.positionSpotlightAndCard();
     });
   };
@@ -172,6 +179,7 @@ export class TutorialOverlay {
     this.options.onEnsureStudioTab?.();
 
     this.currentStep = 0;
+    this.lastViewportMobile = this.isMobileView();
     this.isOpenState = true;
     this.rootEl.classList.add('is-open');
     this.rootEl.setAttribute('aria-hidden', 'false');

@@ -5,7 +5,7 @@ import { classifyRgbColor, reclassifyAllFacesWithCenters, STANDARD_FACE_RGB } fr
 import { MOVES_GLOSSARY, MOVE_CATEGORIES, getMoveGifMeta } from '../content/movesGlossaryData';
 import { resolveTurn } from '../cube/moves';
 import { parseAlgorithm, invertAlgorithm } from '../cube/notation';
-import { generateScramble, parseCustomScramble } from '../cube/scramble';
+import { generateScramble, generateDailyScramble, parseCustomScramble } from '../cube/scramble';
 import { resolveCameraFaces } from '../cube/cameraResolver';
 import { CameraVectors, COLOR_SCHEMES, APP_VERSION } from '../cube/types';
 import { GUIDE_DATA } from '../content/guideData';
@@ -13,10 +13,16 @@ import { PyraminxState, generatePyraminxScramble } from '../cube/pyraminxState';
 import { OTHER_CUBES_GUIDES } from '../content/otherCubesData';
 import { PUZZLE_VIDEOS } from '../content/videoData';
 import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '../ui/settings';
-import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson } from '../ui/sessionStats';
+import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson, buildSolveSparklinePoints } from '../ui/sessionStats';
+import { WcaTimerStateMachine } from '../ui/timerController';
+import { analyzeCfopSolve, buildReplayShareUrl, formatReconstructionText, parseReplayQueryParams } from '../cube/reconstruction';
+import { pickWeakestCaseId, recordDrillAttempt, setCustomCaseNotation, DrillMasteryMap } from '../ui/drillMastery';
+import { createEiCubeBackup, restoreEiCubeBackup, validateEiCubeBackup } from '../ui/backup';
+import { getMoveGroupsForPuzzle, getPuzzleDisplayName } from '../ui/movePad';
+import { hasActiveStudioTool } from '../ui/toolsPopover';
+import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
-import { SmartCubeClient } from '../cube/smartCube';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
 import * as THREE from 'three';
 import {
@@ -503,7 +509,7 @@ describe("Rubik's Cube Pure Logic", () => {
       'hollow',
       'bearing',
     ]);
-    expect(APP_VERSION).toBe('v1.2.0');
+    expect(APP_VERSION).toBe('v1.3.0');
     expect(clampVolume(-0.25)).toBe(0);
     expect(clampVolume(1.75)).toBe(1);
     expect(clampVolume(0.42)).toBe(0.42);
@@ -691,12 +697,166 @@ describe("Rubik's Cube Pure Logic", () => {
       expect(d.setupMoves.length).toBeGreaterThan(0);
       expect(d.solutionMoves.length).toBeGreaterThan(0);
     }
+  });
 
-    const ble = new SmartCubeClient(() => {}, () => {});
-    expect(ble.getStatus().signalQuality).toBe('offline');
-    ble.triggerVirtualTurn();
-    expect(ble.getStatus().signalQuality).toBe('active');
-    expect(ble.getStatus().lastTurnAt).not.toBeNull();
+  it('keeps core guide and notation catalogs intact after legacy cleanup', () => {
+    expect(GUIDE_DATA.steps.length).toBeGreaterThanOrEqual(7);
+    expect(Object.keys(OTHER_CUBES_GUIDES).length).toBeGreaterThanOrEqual(3);
+    expect(MOVES_GLOSSARY.length).toBeGreaterThan(15);
+    expect(Object.keys(COLOR_SCHEMES).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('validates WCA hold-to-ready state machine, 8s/12s inspection cues, Ao50, sparklines, and deterministic Daily Scrambles', () => {
+    const sm = new WcaTimerStateMachine();
+    expect(sm.beginHold(1000)).toBe('holding');
+    expect(sm.evaluateHold(1200)).toBe('holding');
+    expect(sm.evaluateHold(1310)).toBe('ready');
+    expect(sm.releaseHold(1320)).toBe(true);
+    expect(sm.getHoldState()).toBe('idle');
+
+    sm.startInspection(2000);
+    expect(sm.tickInspection(9900).triggeredCue).toBeNull();
+    expect(sm.tickInspection(10050).triggeredCue).toBe('8s');
+    expect(sm.tickInspection(14050).triggeredCue).toBe('12s');
+    expect(sm.tickInspection(17500).snapshot.penalty).toBe('+2');
+    expect(sm.tickInspection(19200).snapshot.penalty).toBe('DNF');
+    sm.stopInspection();
+
+    // WCA Ao50: 50 solves (47 @ 10s, 3 @ 5s fast, 0 slow + 3 DNFs -> drops 3 fastest & 3 DNFs = 10000ms)
+    const ao50Records: SolveRecord[] = [];
+    for (let i = 0; i < 44; i++) {
+      ao50Records.push({ id: `n-${i}`, timestamp: i, puzzle: '3x3', rawMs: 10000, penalty: 'OK', moves: 45, mode: 'free' });
+    }
+    for (let i = 0; i < 3; i++) {
+      ao50Records.push({ id: `f-${i}`, timestamp: 100 + i, puzzle: '3x3', rawMs: 5000, penalty: 'OK', moves: 40, mode: 'free' });
+      ao50Records.push({ id: `d-${i}`, timestamp: 200 + i, puzzle: '3x3', rawMs: 15000, penalty: 'DNF', moves: 50, mode: 'free' });
+    }
+    expect(calculateWcaAverage(ao50Records, 50)).toBe(10000);
+    // 4th DNF turns Ao50 into DNF (null)
+    ao50Records[0].penalty = 'DNF';
+    expect(calculateWcaAverage(ao50Records, 50)).toBeNull();
+
+    const spark = buildSolveSparklinePoints(ao50Records.slice(1, 20));
+    expect(spark).not.toBeNull();
+    expect(spark!.count).toBeGreaterThan(10);
+
+    // Deterministic Daily Scrambles
+    for (const pz of ['3x3', '2x2', '4x4', 'pyraminx'] as const) {
+      const a = generateDailyScramble(pz, '2026-12-10');
+      const b = generateDailyScramble(pz, '2026-12-10');
+      const c = generateDailyScramble(pz, '2026-12-11');
+      expect(a).toBe(b);
+      expect(a).not.toBe(c);
+      expect(parseCustomScramble(a, pz).valid).toBe(true);
+    }
+  });
+
+  it('analyzes 3x3 CFOP solve timelines and round-trips reconstruction text and replay URLs', () => {
+    const scramble = "R U R' U'";
+    const solutionMoves = ['U', 'R', "U'", "R'"];
+    const moveLog = solutionMoves.map((move, i) => ({ move, elapsedMs: (i + 1) * 250 }));
+    const analysis = analyzeCfopSolve(scramble, moveLog, 1000);
+    expect(analysis.totalMoves).toBe(4);
+    expect(analysis.tps).toBe(4);
+    expect(analysis.splits.length).toBeGreaterThan(0);
+
+    const recon = formatReconstructionText({
+      puzzle: '3x3',
+      scramble,
+      moveLog,
+      rawMs: 1000,
+      penalty: 'OK',
+      analysis,
+    });
+    expect(recon).toContain('EiCube 3x3 Solve Reconstruction');
+    expect(recon).toContain("Scramble: R U R' U'");
+    expect(recon).toContain("U R U' R'");
+
+    const url = buildReplayShareUrl('https://eicube.vercel.app/', {
+      puzzle: '3x3',
+      scramble,
+      moves: solutionMoves,
+      rawMs: 1000,
+    });
+    const parsed = parseReplayQueryParams(new URL(url).search);
+    expect(parsed).not.toBeNull();
+    expect(parsed!.puzzle).toBe('3x3');
+    expect(parsed!.scramble).toBe(scramble);
+    expect(parsed!.moves).toEqual(solutionMoves);
+    expect(parsed!.rawMs).toBe(1000);
+  });
+
+  it('tracks spaced-repetition drill mastery, custom algs, and portable JSON backup round-trips', () => {
+    let map: DrillMasteryMap = {};
+    map = recordDrillAttempt(map, 'sune', 2400, 1000);
+    expect(map['sune'].status).toBe('learning');
+    expect(map['sune'].attempts).toBe(1);
+
+    for (let i = 0; i < 4; i++) {
+      map = recordDrillAttempt(map, 'sune', 2000, 2000 + i * 1000);
+    }
+    expect(map['sune'].status).toBe('mastered');
+    expect(map['sune'].bestMs).toBe(2000);
+
+    map = recordDrillAttempt(map, 't-perm', 5200, 1000);
+    expect(pickWeakestCaseId(['sune', 't-perm'], map, undefined, 10_000)).toBe('t-perm');
+
+    map = setCustomCaseNotation(map, 't-perm', "R U R' U' R' F R2 U' R' U' R U R' F'");
+    expect(map['t-perm'].customNotation).toContain("R' F R2");
+
+    // Portable backup export -> validate -> restore on mock Storage
+    const mem = new Map<string, string>([
+      ['eicube_theme_v1', 'dark'],
+      ['eicube_drill_mastery_v1', JSON.stringify(map)],
+    ]);
+    const mockStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v);
+      },
+    };
+    const exported = createEiCubeBackup(mockStorage);
+    const validated = validateEiCubeBackup(JSON.stringify(exported));
+    expect(validated.valid).toBe(true);
+    expect(validateEiCubeBackup('{"bad":true}').valid).toBe(false);
+
+    const dest = new Map<string, string>();
+    const restoredCount = restoreEiCubeBackup(validated.payload!, {
+      setItem: (k, v) => {
+        dest.set(k, v);
+      },
+    });
+    expect(restoredCount).toBe(2);
+    expect(dest.get('eicube_theme_v1')).toBe('dark');
+  });
+
+  it('validates MovePad groups, Studio Tools active indicator, warm-light white detection, and date keys', () => {
+    expect(getPuzzleDisplayName('pyraminx')).toBe('Pyraminx');
+    expect(getMoveGroupsForPuzzle('4x4').some((g) => g.id === 'inner')).toBe(true);
+    expect(getMoveGroupsForPuzzle('2x2').length).toBe(2);
+    expect(getMoveGroupsForPuzzle('pyraminx').some((g) => g.id === 'tips')).toBe(true);
+
+    expect(
+      hasActiveStudioTool({
+        wcaInspectionEnabled: false,
+        hintEnabled: false,
+        hasActiveDrill: false,
+        dailyModeActive: false,
+      })
+    ).toBe(false);
+    expect(
+      hasActiveStudioTool({
+        wcaInspectionEnabled: false,
+        hintEnabled: false,
+        hasActiveDrill: false,
+        dailyModeActive: true,
+      })
+    ).toBe(true);
+
+    // Warm indoor bulb white sticker should classify as U (White)
+    expect(classifyRgbColor([232, 224, 212])).toBe('U');
+    expect(getTodayDateKey(new Date(2026, 11, 10))).toBe('2026-12-10');
+    expect(parseReplayQueryParams('?puzzle=3x3')).toBeNull();
   });
 });
 

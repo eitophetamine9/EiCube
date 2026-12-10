@@ -2,6 +2,8 @@ import { toast } from './toast';
 import { APP_VERSION, COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
+import { attachModalFocusTrap } from './toolsPopover';
+import { createEiCubeBackup, restoreEiCubeBackup, validateEiCubeBackup } from './backup';
 
 export interface KeybindMap {
   [action: string]: string; // action e.g. 'U', 'U\'', 'D', 'D\'', 'L', 'L\'', 'R', 'R\'', 'F', 'F\'', 'B', 'B\'', 'M', 'E', 'S', etc.
@@ -129,6 +131,8 @@ export class SettingsManager {
   private colorScheme: ColorSchemeId;
   private modalEl: HTMLElement | null = null;
   private isModalOpen: boolean = false;
+  private previouslyFocusedEl: HTMLElement | null = null;
+  private detachFocusTrap: (() => void) | null = null;
   private activePage: 'general' | 'keybinds' = 'general';
   private activeKeybindPuzzle: '3x3' | '2x2' | '4x4' | 'pyraminx' = '3x3';
   private listeningAction: string | null = null;
@@ -301,9 +305,12 @@ export class SettingsManager {
 
   open(initialActionToRebind?: string): void {
     if (!this.modalEl) return;
+    this.previouslyFocusedEl = document.activeElement as HTMLElement | null;
     this.isModalOpen = true;
     this.modalEl.classList.add('is-open');
     this.modalEl.setAttribute('aria-hidden', 'false');
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = attachModalFocusTrap(this.modalEl);
     this.listeningAction = initialActionToRebind || null;
     if (initialActionToRebind) {
       if (/^2[RLUDFB]/i.test(initialActionToRebind)) {
@@ -338,8 +345,12 @@ export class SettingsManager {
     if (!this.modalEl) return;
     this.isModalOpen = false;
     this.listeningAction = null;
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = null;
     this.modalEl.classList.remove('is-open');
     this.modalEl.setAttribute('aria-hidden', 'true');
+    this.previouslyFocusedEl?.focus();
+    this.previouslyFocusedEl = null;
   }
 
   private createModal(): void {
@@ -462,6 +473,18 @@ export class SettingsManager {
                 <span id="modal-pov-val" class="speed-val">${this.cameraSensitivity.toFixed(1)}×</span>
               </div>
             </div>
+
+            <div class="settings-sensitivity-row">
+              <div class="sensitivity-info">
+                <span class="keybind-label">Data Backup &amp; Restore</span>
+                <span class="keybind-desc">Export or restore your solve history, drill mastery, keybinds, and preferences as JSON</span>
+              </div>
+              <div class="sensitivity-slider-group">
+                <button type="button" id="btn-backup-export" class="btn btn-sm btn-secondary">Export Backup</button>
+                <button type="button" id="btn-backup-import" class="btn btn-sm btn-secondary">Import JSON</button>
+                <input type="file" id="input-backup-file" accept="application/json,.json" style="display: none;" />
+              </div>
+            </div>
           </div>
 
           <!-- Page 2: Custom Keybinds -->
@@ -502,6 +525,42 @@ export class SettingsManager {
     modal.querySelector('#btn-reset-keybinds')?.addEventListener('click', () => this.resetToDefaults());
     modal.querySelector('#preset-default')?.addEventListener('click', () => this.applyPreset('default'));
     modal.querySelector('#preset-twohand')?.addEventListener('click', () => this.applyPreset('twohand'));
+
+    modal.querySelector('#btn-backup-export')?.addEventListener('click', () => {
+      const payload = createEiCubeBackup();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `eicube-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.show('Downloaded full EiCube JSON backup!');
+    });
+
+    const backupInput = modal.querySelector<HTMLInputElement>('#input-backup-file');
+    modal.querySelector('#btn-backup-import')?.addEventListener('click', () => {
+      backupInput?.click();
+    });
+    backupInput?.addEventListener('change', () => {
+      const file = backupInput.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = validateEiCubeBackup(String(reader.result || ''));
+        if (!res.valid || !res.payload) {
+          toast.show(res.error || 'Invalid backup file.');
+          return;
+        }
+        const count = restoreEiCubeBackup(res.payload);
+        toast.show(`Restored ${count} settings/data groups. Reloading...`);
+        setTimeout(() => window.location.reload(), 650);
+      };
+      reader.readAsText(file);
+      backupInput.value = '';
+    });
     modal.querySelector<HTMLInputElement>('#modal-pov-slider')?.addEventListener('input', (e) => {
       const val = parseFloat((e.target as HTMLInputElement).value);
       this.setCameraSensitivity(val);

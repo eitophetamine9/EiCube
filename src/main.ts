@@ -1,18 +1,19 @@
 import { CubeState } from './cube/CubeState';
 import { RubiksCubeScene } from './render/RubiksCubeScene';
-import { PyraminxScene } from '../src/render/PyraminxScene';
+import type { PyraminxScene } from './render/PyraminxScene';
 import { TabManager } from './ui/tabs';
 import { ControlsManager, TrainerPuzzleType } from './ui/controls';
-import { GuideRenderer } from './ui/guideRenderer';
+import type { GuideRenderer } from './ui/guideRenderer';
 import { SettingsManager } from './ui/settings';
 import { TutorialOverlay } from './ui/tutorial';
 import { TipsModal } from './ui/tipsModal';
 import { parseAlgorithm } from './cube/notation';
+import { parseReplayQueryParams } from './cube/reconstruction';
 import { toast } from './ui/toast';
 import { initThemeControls } from './ui/theme';
 import { MatrixBackdrop } from './ui/matrixBackdrop';
 import { LandingPageManager } from './ui/landing';
-import { HelpCubeManager } from './ui/helpCube';
+import type { HelpCubeManager } from './ui/helpCube';
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeControls();
@@ -33,6 +34,28 @@ document.addEventListener('DOMContentLoaded', () => {
   const cubeState = new CubeState(3);
   let controls: ControlsManager;
   let pyraScene: PyraminxScene | null = null;
+  let pyraScenePromise: Promise<PyraminxScene> | null = null;
+
+  const ensurePyraminxScene = async (): Promise<PyraminxScene> => {
+    if (pyraScene) return pyraScene;
+    if (!pyraScenePromise) {
+      pyraScenePromise = import('./render/PyraminxScene').then(({ PyraminxScene: PyraClass }) => {
+        const instance = new PyraClass(viewportContainer, {
+          onSolvedChange: (isSolved) => {
+            controls?.updateSolvedState(isSolved);
+          },
+          onMoveExecuted: (notation) => {
+            controls?.recordMove(notation);
+          },
+        });
+        instance.setRotateSpeed(settings.getCameraSensitivity());
+        instance.setColorScheme(settings.getColorScheme());
+        pyraScene = instance;
+        return instance;
+      });
+    }
+    return pyraScenePromise;
+  };
 
   const cubeScene = new RubiksCubeScene(viewportContainer, cubeState, {
     onSolvedChange: (isSolved) => {
@@ -48,28 +71,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (puzzle === 'pyraminx') {
       // Hide cube canvas
       cubeScene['renderer'].domElement.style.display = 'none';
+      cubeScene.setActive(false);
 
-      if (!pyraScene) {
-        pyraScene = new PyraminxScene(viewportContainer, {
-          onSolvedChange: (isSolved) => {
-            controls?.updateSolvedState(isSolved);
-          },
-          onMoveExecuted: (notation) => {
-            controls?.recordMove(notation);
-          },
-        });
-        pyraScene.setRotateSpeed(settings.getCameraSensitivity());
-        pyraScene.setColorScheme(settings.getColorScheme());
-      } else {
-        pyraScene['renderer'].domElement.style.display = 'block';
-        pyraScene.setRotateSpeed(settings.getCameraSensitivity());
-        pyraScene.setColorScheme(settings.getColorScheme());
-        pyraScene.reset();
-      }
+      void ensurePyraminxScene().then((scene) => {
+        if (controls.getActivePuzzle() !== 'pyraminx') return;
+        scene['renderer'].domElement.style.display = 'block';
+        scene.setRotateSpeed(settings.getCameraSensitivity());
+        scene.setColorScheme(settings.getColorScheme());
+        scene.reset();
+        scene.setActive(tabManager?.getActiveTab() === 'cube');
+      });
     } else {
       // Hide pyraminx canvas if active
       if (pyraScene) {
         pyraScene['renderer'].domElement.style.display = 'none';
+        pyraScene.setActive(false);
       }
       cubeScene['renderer'].domElement.style.display = 'block';
 
@@ -108,11 +124,13 @@ document.addEventListener('DOMContentLoaded', () => {
       switchTrainerPuzzle(puzzle);
     },
     onExecuteMoveDirect: (move, isScramble) => {
-      if (move === 'RESET') {
-        pyraScene?.reset();
-      } else {
-        pyraScene?.executeMove(move, isScramble);
-      }
+      void ensurePyraminxScene().then((scene) => {
+        if (move === 'RESET') {
+          scene.reset();
+        } else {
+          scene.executeMove(move, isScramble);
+        }
+      });
     },
     onSpeedChange: (val) => {
       pyraScene?.setSpeed(val);
@@ -120,33 +138,33 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // 5. Tab Manager & Landing Page
-  const ensureHelpCube = (): HelpCubeManager | null => {
+  let helpCubePromise: Promise<HelpCubeManager | null> | null = null;
+  const ensureHelpCube = async (): Promise<HelpCubeManager | null> => {
     if (helpCube) return helpCube;
     const helpMount = document.getElementById('help-cube-mount');
     if (!helpMount) return null;
-    helpCube = new HelpCubeManager(helpMount, {
-      getCurrentTrainerCube: () => {
-        const pz = controls.getActivePuzzle();
-        return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
-      },
-      getColorScheme: () => settings.getColorScheme(),
-      getCameraSensitivity: () => settings.getCameraSensitivity(),
-      onOpenInTrainer: (scannedState) => {
-        const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
-        controls.setTrainerPuzzle(targetPz);
-        switchTrainerPuzzle(targetPz);
-        cubeScene.setCubeState(scannedState);
-        tabManager.setTab('cube');
-        toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
-      },
-      onGoToSmartCube: () => {
-        controls.setTrainerPuzzle('3x3');
-        switchTrainerPuzzle('3x3');
-        tabManager.setTab('cube');
-        setTimeout(() => controls.openSmartCubeTools(), 60);
-      },
-    });
-    return helpCube;
+    if (!helpCubePromise) {
+      helpCubePromise = import('./ui/helpCube').then(({ HelpCubeManager: HelpClass }) => {
+        helpCube = new HelpClass(helpMount, {
+          getCurrentTrainerCube: () => {
+            const pz = controls.getActivePuzzle();
+            return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
+          },
+          getColorScheme: () => settings.getColorScheme(),
+          getCameraSensitivity: () => settings.getCameraSensitivity(),
+          onOpenInTrainer: (scannedState) => {
+            const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
+            controls.setTrainerPuzzle(targetPz);
+            switchTrainerPuzzle(targetPz);
+            cubeScene.setCubeState(scannedState);
+            tabManager.setTab('cube');
+            toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
+          },
+        });
+        return helpCube;
+      });
+    }
+    return helpCubePromise;
   };
 
   // Start Trainer cube paused while Home is active
@@ -158,8 +176,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const isPyra = controls.getActivePuzzle() === 'pyraminx';
     cubeScene.setActive(isCubeTab && !isPyra);
     pyraScene?.setActive(isCubeTab && isPyra);
+    if (tab === 'learn') {
+      void ensureGuideRenderer();
+    }
     if (tab === 'help') {
-      ensureHelpCube()?.setActive(true);
+      void ensureHelpCube().then((hc) => {
+        if (tabManager.getActiveTab() === 'help') {
+          hc?.setActive(true);
+          window.dispatchEvent(new Event('resize'));
+        }
+      });
     } else {
       helpCube?.setActive(false);
     }
@@ -187,27 +213,40 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   landingPage.setColorScheme(settings.getColorScheme());
 
-  // 6. Learn Puzzles Guide UI with Video Tutorials & Visual Move GIFs
-  const guideRenderer = new GuideRenderer(guideMount, (notation, category) => {
-    // Switch to trainer and load that puzzle!
-    controls.setTrainerPuzzle(category);
-    switchTrainerPuzzle(category);
-    tabManager.setTab('cube');
+  // 6. Lazy-load Learn Puzzles Guide UI with Video Tutorials & Visual Move GIFs
+  let guideRenderer: GuideRenderer | null = null;
+  let guideRendererPromise: Promise<GuideRenderer> | null = null;
 
-    if (category === 'pyraminx') {
-      const tokens = notation.split(/[\s()]+/).filter(Boolean);
-      tokens.forEach((t) => pyraScene?.executeMove(t));
-      toast.show(`Ran algorithm on Pyraminx: ${notation}`);
-    } else {
-      const moves = parseAlgorithm(notation);
-      if (moves.length > 0) {
-        toast.show(`Running: ${notation}`);
-        cubeScene.executeAlgorithm(moves, false, false, () => {
-          toast.show(`Completed: ${notation}`);
+  const ensureGuideRenderer = async (): Promise<GuideRenderer> => {
+    if (guideRenderer) return guideRenderer;
+    if (!guideRendererPromise) {
+      guideRendererPromise = import('./ui/guideRenderer').then(({ GuideRenderer: GuideClass }) => {
+        guideRenderer = new GuideClass(guideMount, (notation, category) => {
+          controls.setTrainerPuzzle(category);
+          switchTrainerPuzzle(category);
+          tabManager.setTab('cube');
+
+          if (category === 'pyraminx') {
+            const tokens = notation.split(/[\s()]+/).filter(Boolean);
+            void ensurePyraminxScene().then((scene) => {
+              tokens.forEach((t) => scene.executeMove(t));
+            });
+            toast.show(`Ran algorithm on Pyraminx: ${notation}`);
+          } else {
+            const moves = parseAlgorithm(notation);
+            if (moves.length > 0) {
+              toast.show(`Running: ${notation}`);
+              cubeScene.executeAlgorithm(moves, false, false, () => {
+                toast.show(`Completed: ${notation}`);
+              });
+            }
+          }
         });
-      }
+        return guideRenderer;
+      });
     }
-  });
+    return guideRendererPromise;
+  };
 
   // 7. Assist with Puzzle lazy-mounts on first visit to 'help' tab via ensureHelpCube()
 
@@ -228,11 +267,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const tipsModal = new TipsModal((stepId) => {
     tabManager.setTab('learn');
-    guideRenderer.setCategory('3x3');
-    setTimeout(() => {
-      const stepEl = document.getElementById(stepId);
-      stepEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 150);
+    void ensureGuideRenderer().then((renderer) => {
+      renderer.setCategory('3x3');
+      setTimeout(() => {
+        const stepEl = document.getElementById(stepId);
+        stepEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    });
   });
 
   // Header Buttons (Desktop Help Dropdown + Settings)
@@ -365,12 +406,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 10. Optional deep link from Move Glossary page (?puzzle=...&try=...)
+  // 10. Optional deep links (?puzzle=...&scramble=...&alg=...&replay=...&try=...)
   const params = new URLSearchParams(window.location.search);
   const reqPuzzle = params.get('puzzle') as TrainerPuzzleType | null;
   const reqTryMove = params.get('try');
   const reqScramble = params.get('scramble');
+  const reqAlg = params.get('alg');
   const reqTab = params.get('tab');
+  const replayPayload = parseReplayQueryParams(window.location.search);
+
   if (reqPuzzle && ['3x3', '2x2', '4x4', 'pyraminx'].includes(reqPuzzle)) {
     controls.setTrainerPuzzle(reqPuzzle);
     switchTrainerPuzzle(reqPuzzle);
@@ -378,16 +422,63 @@ document.addEventListener('DOMContentLoaded', () => {
   } else if (reqTab === 'cube' || reqTab === 'learn' || reqTab === 'help') {
     tabManager.setTab(reqTab);
   }
-  if (reqScramble) {
+
+  if (replayPayload) {
+    tabManager.setTab('cube');
+    setTimeout(() => {
+      controls.openReplay({
+        id: 'shared-replay',
+        timestamp: Date.now(),
+        puzzle: replayPayload.puzzle,
+        rawMs: replayPayload.rawMs ?? replayPayload.moves.length * 250,
+        penalty: 'OK',
+        moves: replayPayload.moves.length,
+        mode: 'free',
+        scramble: replayPayload.scramble || undefined,
+        moveLog: replayPayload.moves.map((move, i) => ({
+          move,
+          elapsedMs: (i + 1) * 250,
+        })),
+      });
+      toast.show(`Loaded shared ${replayPayload.puzzle} 3D Replay!`);
+    }, 320);
+  } else if (reqScramble) {
     tabManager.setTab('cube');
     setTimeout(() => {
       controls.applyCustomScramble(reqScramble);
     }, 300);
+  } else if (reqAlg) {
+    tabManager.setTab('cube');
+    setTimeout(() => {
+      if (controls.getActivePuzzle() === 'pyraminx') {
+        const tokens = reqAlg.split(/\s+/).filter(Boolean);
+        void ensurePyraminxScene().then((scene) => {
+          tokens.forEach((t) => scene.executeMove(t));
+        });
+      } else {
+        const parsed = parseAlgorithm(reqAlg);
+        if (parsed.length > 0) {
+          cubeScene.executeAlgorithm(parsed, false, false);
+        }
+      }
+      toast.show(`Running shared algorithm: ${reqAlg}`);
+    }, 340);
   } else if (reqTryMove) {
     tabManager.setTab('cube');
     setTimeout(() => {
       controls.executeMove(reqTryMove, true);
       toast.show(`Demonstrating move: ${reqTryMove}`);
     }, 350);
+  }
+
+  // 11. Register lightweight offline PWA Service Worker on deployed hosts
+  const isLocalDev =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (!isLocalDev && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore registration errors in restricted contexts
+      });
+    });
   }
 });

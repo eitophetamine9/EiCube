@@ -5,7 +5,7 @@
 <h1 align="center">EiCube</h1>
 
 <p align="center">
-  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/Release-v1.2.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.2.0" /></a>
+  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.3.0"><img src="https://img.shields.io/badge/Release-v1.3.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.3.0" /></a>
   <a href="https://eicube.vercel.app"><img src="https://img.shields.io/badge/Deployment-Vercel-black?style=flat&logo=vercel&logoColor=white" alt="Live Deployment" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://threejs.org/"><img src="https://img.shields.io/badge/Three.js-000000?style=flat&logo=three.js&logoColor=white" alt="Three.js" /></a>
@@ -31,7 +31,8 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 
 - **Live Production App**: [https://eicube.vercel.app](https://eicube.vercel.app)
 - **Technical Documentation**: [DOCUMENTATION.md](DOCUMENTATION.md)
-- **GitHub Release**: [Release v1.2.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.2.0)
+- **GitHub Release**: [Release v1.3.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.3.0)
+- **Changelog**: [CHANGELOG.md](CHANGELOG.md)
 - **Source Repository**: [https://github.com/eitophetamine9/EiCube](https://github.com/eitophetamine9/EiCube)
 
 ---
@@ -39,12 +40,12 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 ## What's New in Current Version?
 
 > [!NOTE]
-> **v1.2.0** combines **Solver Depth & Training Precision**, **Physical Timer & Smart Cube Ergonomics**, and a **Low-End Device Performance Pass**: Two-Look CFOP mode in `Assist with Puzzle`, named session buckets (`Main`, `One-Handed`, `Drills`) with **Avg TPS** & **Retry Scramble**, WCA hold-Spacebar physical timer mode, Smart Cube topbar health pill, expanded 4x4 parity & Pyraminx L4E drills, and idle WebGL/canvas pause + lazy `Assist with Puzzle` mounting.
+> **v1.3.0** introduces **3D Solve Replay & Reconstruction Theater** (with 3x3 CFOP phase splits & `?replay=` share links), a **WCA Competition Timer Overhaul** (touch/Spacebar 300ms hold-to-ready, 8s/12s audio cues, quick `+2`/`DNF` pills, Ao50, SVG trend sparkline, and shared **Daily Scrambles**), a **Spaced-Repetition Algorithm Mastery Trainer** with custom algs & JSON Backup/Restore, **Offline PWA Support**, and dynamic Vite code-splitting after pruning legacy dead code.
 
-- **Low-End Device Performance Pass (`v1.2.0`)**: Pauses inactive `RubiksCubeScene` / `PyraminxScene` and hidden `MatrixBackdrop` loops, renders 3D viewports on-demand when idle, and lazy-mounts `Assist with Puzzle` on first tab visit.
-- **Two-Look CFOP Mode in `Assist with Puzzle` (`v1.2.0`)**: Switch between **Beginner LBL** and **Two-Look CFOP** (`solveCube3x3(net, 'cfop2look')`) for shorter last-layer solutions using Sune/Anti-Sune OCLL and T/Y/Ua/Ub-Perm PLL.
-- **Named Session Buckets, Scramble Replay & Avg TPS (`v1.2.0`)**: Separate `Main`, `One-Handed`, and `Drills` sessions in `sessionStats.ts`, track average TPS, and click **Retry** on any recorded solve to replay its exact scramble.
-- **WCA Hold-Spacebar Timer, Smart Cube Health & Expanded Drills (`v1.2.0`)**: Hold `Space` until green (`300ms`) to time physical solves, view live `BLE` turn telemetry in the Trainer bar, and drill extra 4x4 Yau parity & Pyraminx L4E cases.
+- **3D Solve Replay & Reconstruction (`v1.3.0`)**: Step, play/pause, or scrub through any timed solve at `0.5x` / `1x` / `2x` on the live 3D stage, inspect Cross / F2L / OLL / PLL phase splits, and export WCA text reconstructions or `?replay=` URLs.
+- **WCA Timer Overhaul & Daily Scramble (`v1.3.0`)**: Stackmat-style touch & Spacebar hold-to-ready, quick `+2`/`DNF`/`Del` telemetry pills, Ao50 + trend sparkline, and deterministic daily scrambles shared across all players.
+- **Spaced-Repetition Alg Mastery & JSON Backup (`v1.3.0`)**: Track `Unlearned` / `Learning` / `Mastered` progress per case, drill via the Smart Weakest-First queue, save custom preferred algorithms, and export/restore full local state as JSON.
+- **Bundle Code-Splitting, Offline PWA & Stability (`v1.3.0`)**: Lazy-loaded `PyraminxScene`, `GuideRenderer`, and `HelpCubeManager` chunks, installable `manifest.webmanifest` + offline `sw.js`, WebGL context-loss recovery, and live non-blocking spotlight app tour.
 
 ---
 
@@ -53,7 +54,7 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 - **Multi-Puzzle 3D Studio (`3x3`, `2x2`, `4x4`, `Pyraminx`)**: Interactive Three.js trainer with camera-relative kinematics, unconstrained X/Y/Z `SphereArcballControls` inspection, configurable drag sensitivity (`0.5x`–`5.0x`), and a single `Choose Puzzle` dropdown.
 - **Physical Cube Scanner & Step-by-Step 3D Solver (`Assist with Puzzle`)**: Scan via 6-side image upload or local-only consent-gated webcam detection, validate parity, and follow beginner-stage instructions with animated move GIFs.
 - **Speedcubing Turn SFX, Colorways & Custom Keybinds**: Two-page Settings (`General` | `Custom Keybinds` grouped by puzzle), Web Audio speedcube sound synthesis (`Magnetic Snap`, `Crisp Clack`, `Soft Lubed`) with volume slider, and 5 real-life cube finishes (`Classic Black Bezel`, `Stickerless Bright`, `Primary Internals`, `Macaron Pastel`, `Carbon Contrast`).
-- **WCA 15s Inspection, Ao5 / Ao12 Stats & Algorithm Drills**: Competition countdown with 8s/12s audio cues, `+2` / `DNF` penalties, persistent session history, inverted OLL/PLL/PBL/Parity drills, and WebBLE Smart Cube support (GAN / Giiker / Moyu).
+- **WCA 15s Inspection, Ao5 / Ao12 / Ao50 Stats, Daily Scrambles & 3D Replay**: Competition countdown with 8s/12s audio cues, quick `+2` / `DNF` penalties, SVG trend sparkline, deterministic Daily Scrambles, 3D Solve Replay with CFOP splits, and Spaced-Repetition OLL/PLL/PBL/Parity drills.
 - **Learn Puzzles & Move Notation Glossary**: Guided 3x3, 2x2, 4x4, and Pyraminx tutorials with embedded YouTube chapters, looping move `.gif` previews, and one-click "Try on puzzle" playback.
 
 > [!NOTE]

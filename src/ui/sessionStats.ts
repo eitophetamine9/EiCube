@@ -1,6 +1,13 @@
+import { attachModalFocusTrap } from './toolsPopover';
+
 export type SolvePenalty = 'OK' | '+2' | 'DNF';
 export const SESSION_BUCKETS = ['Main', 'One-Handed', 'Drills'] as const;
 export type SessionBucket = (typeof SESSION_BUCKETS)[number] | string;
+
+export interface SolveMoveLog {
+  move: string;
+  elapsedMs: number;
+}
 
 export interface SolveRecord {
   id: string;
@@ -13,6 +20,7 @@ export interface SolveRecord {
   label?: string;
   scramble?: string;
   session?: string;
+  moveLog?: SolveMoveLog[];
 }
 
 export interface PuzzleStatsSummary {
@@ -21,6 +29,7 @@ export interface PuzzleStatsSummary {
   mean: number | null;
   ao5: number | null;
   ao12: number | null;
+  ao50: number | null;
   avgTps: number | null;
   avgMoves: number | null;
 }
@@ -34,13 +43,13 @@ export function getEffectiveTimeMs(record: SolveRecord): number | null {
 }
 
 /**
- * Computes WCA trimmed Ao5 or Ao12 from records ordered newest-first.
- * Drops the single fastest and single slowest solve (a single DNF counts as slowest;
- * two or more DNFs result in null / DNF average).
+ * Computes WCA trimmed Ao5, Ao12, or Ao50 from records ordered newest-first.
+ * Trims ceil(count * 0.05) fastest and slowest solves (1 each for Ao5/Ao12, 3 each for Ao50).
  */
-export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12): number | null {
+export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12 | 50): number | null {
   if (records.length < count) return null;
   const windowRecords = records.slice(0, count);
+  const trim = count === 50 ? 3 : 1;
 
   const validTimes: number[] = [];
   let dnfCount = 0;
@@ -54,14 +63,15 @@ export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12): numb
     }
   }
 
-  if (dnfCount > 1) return null;
+  if (dnfCount > trim) return null;
 
   validTimes.sort((a, b) => a - b);
-  // Drop fastest
-  validTimes.shift();
-  // Drop slowest (if no DNF in window, drop highest numeric time; if 1 DNF, DNF was already slowest)
-  if (dnfCount === 0) {
-    validTimes.pop();
+  // Drop fastest `trim` solves
+  validTimes.splice(0, trim);
+  // Drop slowest `trim - dnfCount` numeric solves (each DNF already occupies one slowest slot)
+  const numericSlowToDrop = trim - dnfCount;
+  if (numericSlowToDrop > 0) {
+    validTimes.splice(validTimes.length - numericSlowToDrop, numericSlowToDrop);
   }
 
   if (validTimes.length === 0) return null;
@@ -81,7 +91,7 @@ export function summarizePuzzleStats(
     (r) => r.puzzle === puzzle && (!session || (r.session ?? 'Main') === session)
   );
   if (matching.length === 0) {
-    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, avgTps: null, avgMoves: null };
+    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, ao50: null, avgTps: null, avgMoves: null };
   }
 
   const validTimes = matching
@@ -114,9 +124,43 @@ export function summarizePuzzleStats(
     mean,
     ao5: calculateWcaAverage(matching, 5),
     ao12: calculateWcaAverage(matching, 12),
+    ao50: calculateWcaAverage(matching, 50),
     avgTps,
     avgMoves,
   };
+}
+
+/**
+ * Builds normalized SVG polyline coordinates (oldest -> newest) for up to 30 valid solves.
+ */
+export function buildSolveSparklinePoints(
+  records: SolveRecord[],
+  width: number = 320,
+  height: number = 56
+): { points: string; minMs: number; maxMs: number; count: number } | null {
+  const valid = records
+    .slice(0, 30)
+    .reverse()
+    .map(getEffectiveTimeMs)
+    .filter((v): v is number => v !== null);
+  if (valid.length < 2) return null;
+
+  const minMs = Math.min(...valid);
+  const maxMs = Math.max(...valid);
+  const span = Math.max(1, maxMs - minMs);
+  const padX = 6;
+  const padY = 6;
+  const innerW = width - padX * 2;
+  const innerH = height - padY * 2;
+
+  const pts = valid.map((ms, idx) => {
+    const x = padX + (idx / (valid.length - 1)) * innerW;
+    const normY = (ms - minMs) / span;
+    const y = padY + (1 - normY) * innerH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  return { points: pts.join(' '), minMs, maxMs, count: valid.length };
 }
 
 export function formatSolveTime(ms: number | null): string {
@@ -171,14 +215,22 @@ const MAX_STORED_SOLVES = 120;
 export class SessionStatsManager {
   private records: SolveRecord[] = [];
   private modalEl: HTMLElement | null = null;
+  private previouslyFocusedEl: HTMLElement | null = null;
+  private detachFocusTrap: (() => void) | null = null;
   private activeFilterPuzzle: string = '3x3';
   private activeSession: string = 'Main';
   private onChange?: () => void;
   private onReplayScramble?: (puzzle: string, scramble: string) => void;
+  private onWatchReplay?: (record: SolveRecord) => void;
 
-  constructor(onChange?: () => void, onReplayScramble?: (puzzle: string, scramble: string) => void) {
+  constructor(
+    onChange?: () => void,
+    onReplayScramble?: (puzzle: string, scramble: string) => void,
+    onWatchReplay?: (record: SolveRecord) => void
+  ) {
     this.onChange = onChange;
     this.onReplayScramble = onReplayScramble;
+    this.onWatchReplay = onWatchReplay;
     this.records = this.load();
     this.activeSession = this.loadActiveSession();
     if (typeof document !== 'undefined') {
@@ -253,6 +305,14 @@ export class SessionStatsManager {
     return summarizePuzzleStats(this.records, puzzle, this.activeSession);
   }
 
+  public getLatestSolve(puzzle: string): SolveRecord | null {
+    return (
+      this.records.find(
+        (r) => r.puzzle === puzzle && (r.session ?? 'Main') === this.activeSession
+      ) ?? null
+    );
+  }
+
   public setPenalty(id: string, penalty: SolvePenalty): void {
     const target = this.records.find((r) => r.id === id);
     if (!target) return;
@@ -276,15 +336,23 @@ export class SessionStatsManager {
   public open(puzzle?: string): void {
     if (puzzle) this.activeFilterPuzzle = puzzle;
     if (!this.modalEl) return;
+    this.previouslyFocusedEl = document.activeElement as HTMLElement | null;
     this.renderModalBody();
     this.modalEl.classList.add('is-open');
     this.modalEl.setAttribute('aria-hidden', 'false');
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = attachModalFocusTrap(this.modalEl);
+    this.modalEl.querySelector<HTMLButtonElement>('.modal-close')?.focus();
   }
 
   public close(): void {
     if (!this.modalEl) return;
+    this.detachFocusTrap?.();
+    this.detachFocusTrap = null;
     this.modalEl.classList.remove('is-open');
     this.modalEl.setAttribute('aria-hidden', 'true');
+    this.previouslyFocusedEl?.focus();
+    this.previouslyFocusedEl = null;
   }
 
   public isOpen(): boolean {
@@ -334,10 +402,10 @@ export class SessionStatsManager {
       this.clearPuzzle(this.activeFilterPuzzle);
     });
     modal.querySelector('#btn-export-stats-csv')?.addEventListener('click', () => {
-      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.2.0.csv', 'text/csv;charset=utf-8');
+      this.triggerDownload(exportSessionCsv(this.records), 'eicube-stats-v1.3.0.csv', 'text/csv;charset=utf-8');
     });
     modal.querySelector('#btn-export-stats-json')?.addEventListener('click', () => {
-      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.2.0.json', 'application/json;charset=utf-8');
+      this.triggerDownload(exportSessionJson(this.records), 'eicube-stats-v1.3.0.json', 'application/json;charset=utf-8');
     });
     modal.addEventListener('click', (e) => {
       if (e.target === modal) this.close();
@@ -388,7 +456,7 @@ export class SessionStatsManager {
         </div>
       </div>
 
-      <div class="stats-kpi-grid stats-kpi-grid-5">
+      <div class="stats-kpi-grid stats-kpi-grid-6">
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Best Single (PB)</span>
           <strong class="stats-kpi-val">${summary.pb !== null ? formatSolveTime(summary.pb) : '--'}</strong>
@@ -402,6 +470,10 @@ export class SessionStatsManager {
           <strong class="stats-kpi-val">${summary.ao12 !== null ? formatSolveTime(summary.ao12) : '--'}</strong>
         </div>
         <div class="stats-kpi-card">
+          <span class="stats-kpi-label">Current Ao50</span>
+          <strong class="stats-kpi-val">${summary.ao50 !== null ? formatSolveTime(summary.ao50) : '--'}</strong>
+        </div>
+        <div class="stats-kpi-card">
           <span class="stats-kpi-label">Mean (${summary.count})</span>
           <strong class="stats-kpi-val">${summary.mean !== null ? formatSolveTime(summary.mean) : '--'}</strong>
         </div>
@@ -410,6 +482,22 @@ export class SessionStatsManager {
           <strong class="stats-kpi-val">${summary.avgTps !== null ? `${summary.avgTps.toFixed(1)}` : '--'}</strong>
         </div>
       </div>
+
+      ${(() => {
+        const spark = buildSolveSparklinePoints(filtered, 360, 56);
+        if (!spark) return '';
+        return `
+          <div class="stats-sparkline-card" aria-label="Recent solve trend chart">
+            <div class="stats-sparkline-head">
+              <span>Solve Trend (last ${spark.count})</span>
+              <span>Fastest ${formatSolveTime(spark.minMs)} · Slowest ${formatSolveTime(spark.maxMs)}</span>
+            </div>
+            <svg class="stats-sparkline-svg" viewBox="0 0 360 56" preserveAspectRatio="none" aria-hidden="true">
+              <polyline fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${spark.points}" />
+            </svg>
+          </div>
+        `;
+      })()}
 
       ${
         filtered.length === 0
@@ -445,6 +533,11 @@ export class SessionStatsManager {
                           <td>${rec.moves} (${tps} TPS)</td>
                           <td class="stats-row-actions">
                             ${
+                              rec.moveLog && rec.moveLog.length > 0
+                                ? `<button type="button" class="btn-tag-mini btn-tag-watch" data-stat-watch="${rec.id}" title="Watch 3D solve replay">Replay</button>`
+                                : ''
+                            }
+                            ${
                               rec.scramble
                                 ? `<button type="button" class="btn-tag-mini btn-tag-replay" data-stat-replay="${rec.id}" title="Retry this scramble">Retry</button>`
                                 : ''
@@ -477,6 +570,17 @@ export class SessionStatsManager {
       btn.addEventListener('click', () => {
         const s = btn.dataset.statsSession;
         if (s) this.setActiveSession(s);
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-stat-watch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.statWatch;
+        const rec = this.records.find((r) => r.id === id);
+        if (rec) {
+          this.close();
+          this.onWatchReplay?.(rec);
+        }
       });
     });
 

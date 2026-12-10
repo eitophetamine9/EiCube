@@ -53,7 +53,21 @@ export function classifyRgbColor(
   rgb: RgbColor,
   calibratedRefs?: Partial<Record<Face, RgbColor>>
 ): Face {
-  const lab = rgbToLab(rgb);
+  const clamped: RgbColor = [
+    Math.max(0, Math.min(255, Math.round(rgb[0]))),
+    Math.max(0, Math.min(255, Math.round(rgb[1]))),
+    Math.max(0, Math.min(255, Math.round(rgb[2]))),
+  ];
+  const lab = rgbToLab(clamped);
+
+  // Under warm indoor lighting without calibrated anchors, bright low-chroma neutral stickers are white (U)
+  if (!calibratedRefs) {
+    const chroma = Math.hypot(lab[1], lab[2]);
+    if (lab[0] >= 72 && chroma < 14) {
+      return 'U';
+    }
+  }
+
   const faces: Face[] = ['U', 'D', 'F', 'B', 'R', 'L'];
   let bestFace: Face = 'U';
   let bestDist = Infinity;
