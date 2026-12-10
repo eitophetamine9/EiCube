@@ -23,6 +23,7 @@ export interface PuzzleStatsSummary {
   mean: number | null;
   ao5: number | null;
   ao12: number | null;
+  ao50: number | null;
   avgTps: number | null;
   avgMoves: number | null;
 }
@@ -36,13 +37,13 @@ export function getEffectiveTimeMs(record: SolveRecord): number | null {
 }
 
 /**
- * Computes WCA trimmed Ao5 or Ao12 from records ordered newest-first.
- * Drops the single fastest and single slowest solve (a single DNF counts as slowest;
- * two or more DNFs result in null / DNF average).
+ * Computes WCA trimmed Ao5, Ao12, or Ao50 from records ordered newest-first.
+ * Trims ceil(count * 0.05) fastest and slowest solves (1 each for Ao5/Ao12, 3 each for Ao50).
  */
-export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12): number | null {
+export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12 | 50): number | null {
   if (records.length < count) return null;
   const windowRecords = records.slice(0, count);
+  const trim = count === 50 ? 3 : 1;
 
   const validTimes: number[] = [];
   let dnfCount = 0;
@@ -56,14 +57,15 @@ export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12): numb
     }
   }
 
-  if (dnfCount > 1) return null;
+  if (dnfCount > trim) return null;
 
   validTimes.sort((a, b) => a - b);
-  // Drop fastest
-  validTimes.shift();
-  // Drop slowest (if no DNF in window, drop highest numeric time; if 1 DNF, DNF was already slowest)
-  if (dnfCount === 0) {
-    validTimes.pop();
+  // Drop fastest `trim` solves
+  validTimes.splice(0, trim);
+  // Drop slowest `trim - dnfCount` numeric solves (each DNF already occupies one slowest slot)
+  const numericSlowToDrop = trim - dnfCount;
+  if (numericSlowToDrop > 0) {
+    validTimes.splice(validTimes.length - numericSlowToDrop, numericSlowToDrop);
   }
 
   if (validTimes.length === 0) return null;
@@ -83,7 +85,7 @@ export function summarizePuzzleStats(
     (r) => r.puzzle === puzzle && (!session || (r.session ?? 'Main') === session)
   );
   if (matching.length === 0) {
-    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, avgTps: null, avgMoves: null };
+    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, ao50: null, avgTps: null, avgMoves: null };
   }
 
   const validTimes = matching
@@ -116,6 +118,7 @@ export function summarizePuzzleStats(
     mean,
     ao5: calculateWcaAverage(matching, 5),
     ao12: calculateWcaAverage(matching, 12),
+    ao50: calculateWcaAverage(matching, 50),
     avgTps,
     avgMoves,
   };
@@ -255,6 +258,14 @@ export class SessionStatsManager {
 
   public getSummary(puzzle: string): PuzzleStatsSummary {
     return summarizePuzzleStats(this.records, puzzle, this.activeSession);
+  }
+
+  public getLatestSolve(puzzle: string): SolveRecord | null {
+    return (
+      this.records.find(
+        (r) => r.puzzle === puzzle && (r.session ?? 'Main') === this.activeSession
+      ) ?? null
+    );
   }
 
   public setPenalty(id: string, penalty: SolvePenalty): void {
