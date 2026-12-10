@@ -470,4 +470,15 @@ document.addEventListener('DOMContentLoaded', () => {
       toast.show(`Demonstrating move: ${reqTryMove}`);
     }, 350);
   }
+
+  // 11. Register lightweight offline PWA Service Worker on deployed hosts
+  const isLocalDev =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  if (!isLocalDev && 'serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Ignore registration errors in restricted contexts
+      });
+    });
+  }
 });
