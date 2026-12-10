@@ -518,7 +518,15 @@ export class ControlsManager {
       const cubePanelActive = document.getElementById('tab-cube-panel')?.classList.contains('is-active');
       if (!cubePanelActive || this.isAnyModalOpen() || this.settings.isOpen()) return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
 
       e.preventDefault();
       if (e.repeat) return;
@@ -555,6 +563,7 @@ export class ControlsManager {
       }
     });
 
+    window.addEventListener('blur', clearHold);
     window.addEventListener('keyup', (e) => {
       if (e.code !== 'Space') return;
       if (this.spaceHoldState === 'ready') {
