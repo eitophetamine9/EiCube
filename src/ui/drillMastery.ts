@@ -119,3 +119,47 @@ export function recordDrillAttempt(
   saveDrillMastery(next);
   return next;
 }
+
+/**
+ * Computes a spaced-repetition priority score (higher = should drill sooner).
+ * Prioritizes actively learning & slower cases, stale cases, and unlearned cases before mastered ones.
+ */
+export function scoreCasePriority(
+  progress: DrillCaseProgress,
+  nowMs: number = Date.now()
+): number {
+  const statusWeight =
+    progress.status === 'learning' ? 120 : progress.status === 'unlearned' ? 95 : 30;
+  const speedWeight = progress.avgMs !== null ? Math.min(80, progress.avgMs / 100) : 35;
+  const hoursSince =
+    progress.lastPracticedAt !== null
+      ? Math.max(0, (nowMs - progress.lastPracticedAt) / 3_600_000)
+      : 48;
+  const recencyWeight = Math.min(60, hoursSince * 1.5);
+  return Math.round((statusWeight + speedWeight + recencyWeight) * 10) / 10;
+}
+
+/**
+ * Selects the highest-priority (weakest/most due) case ID from a candidate list.
+ */
+export function pickWeakestCaseId(
+  caseIds: string[],
+  map: DrillMasteryMap,
+  excludeId?: string,
+  nowMs: number = Date.now()
+): string | null {
+  const pool =
+    caseIds.length > 1 && excludeId ? caseIds.filter((id) => id !== excludeId) : caseIds;
+  if (pool.length === 0) return null;
+
+  let bestId = pool[0];
+  let bestScore = -Infinity;
+  for (const id of pool) {
+    const score = scoreCasePriority(getCaseProgress(map, id), nowMs);
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = id;
+    }
+  }
+  return bestId;
+}
