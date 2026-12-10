@@ -14,6 +14,7 @@ import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } fr
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
+import { loadDrillMastery, recordDrillAttempt } from './drillMastery';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -1746,6 +1747,7 @@ export class ControlsManager {
           toast.show(`Puzzle Solved in ${this.formatTime(finalMs)}${penaltyTag}!`);
 
           if (this.activeDrill) {
+            recordDrillAttempt(loadDrillMastery(), this.activeDrill.item.id, finalMs);
             this.drillStepIndex = this.activeDrill.solutionMoves.length;
             this.refreshDrillBanner();
           }
