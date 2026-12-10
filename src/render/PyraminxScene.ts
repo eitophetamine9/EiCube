@@ -122,6 +122,21 @@ export class PyraminxScene {
       'aria-label',
       'Interactive 3D Pyraminx puzzle. Drag layers or tips to turn, drag background to orbit, scroll or pinch to zoom.'
     );
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    });
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.needsRender = true;
+      this.handleResize();
+      if (this.isActive && !this.isDestroyed && this.rafId === null) {
+        this.lastTime = performance.now();
+        this.rafId = requestAnimationFrame(this.animate);
+      }
+    });
     this.container.appendChild(this.renderer.domElement);
 
     this.controls = new SphereArcballControls(this.camera, this.renderer.domElement);
