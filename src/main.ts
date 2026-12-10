@@ -3,7 +3,7 @@ import { RubiksCubeScene } from './render/RubiksCubeScene';
 import type { PyraminxScene } from './render/PyraminxScene';
 import { TabManager } from './ui/tabs';
 import { ControlsManager, TrainerPuzzleType } from './ui/controls';
-import { GuideRenderer } from './ui/guideRenderer';
+import type { GuideRenderer } from './ui/guideRenderer';
 import { SettingsManager } from './ui/settings';
 import { TutorialOverlay } from './ui/tutorial';
 import { TipsModal } from './ui/tipsModal';
@@ -169,6 +169,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const isPyra = controls.getActivePuzzle() === 'pyraminx';
     cubeScene.setActive(isCubeTab && !isPyra);
     pyraScene?.setActive(isCubeTab && isPyra);
+    if (tab === 'learn') {
+      void ensureGuideRenderer();
+    }
     if (tab === 'help') {
       ensureHelpCube()?.setActive(true);
     } else {
@@ -198,29 +201,40 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   landingPage.setColorScheme(settings.getColorScheme());
 
-  // 6. Learn Puzzles Guide UI with Video Tutorials & Visual Move GIFs
-  const guideRenderer = new GuideRenderer(guideMount, (notation, category) => {
-    // Switch to trainer and load that puzzle!
-    controls.setTrainerPuzzle(category);
-    switchTrainerPuzzle(category);
-    tabManager.setTab('cube');
+  // 6. Lazy-load Learn Puzzles Guide UI with Video Tutorials & Visual Move GIFs
+  let guideRenderer: GuideRenderer | null = null;
+  let guideRendererPromise: Promise<GuideRenderer> | null = null;
 
-    if (category === 'pyraminx') {
-      const tokens = notation.split(/[\s()]+/).filter(Boolean);
-      void ensurePyraminxScene().then((scene) => {
-        tokens.forEach((t) => scene.executeMove(t));
-      });
-      toast.show(`Ran algorithm on Pyraminx: ${notation}`);
-    } else {
-      const moves = parseAlgorithm(notation);
-      if (moves.length > 0) {
-        toast.show(`Running: ${notation}`);
-        cubeScene.executeAlgorithm(moves, false, false, () => {
-          toast.show(`Completed: ${notation}`);
+  const ensureGuideRenderer = async (): Promise<GuideRenderer> => {
+    if (guideRenderer) return guideRenderer;
+    if (!guideRendererPromise) {
+      guideRendererPromise = import('./ui/guideRenderer').then(({ GuideRenderer: GuideClass }) => {
+        guideRenderer = new GuideClass(guideMount, (notation, category) => {
+          controls.setTrainerPuzzle(category);
+          switchTrainerPuzzle(category);
+          tabManager.setTab('cube');
+
+          if (category === 'pyraminx') {
+            const tokens = notation.split(/[\s()]+/).filter(Boolean);
+            void ensurePyraminxScene().then((scene) => {
+              tokens.forEach((t) => scene.executeMove(t));
+            });
+            toast.show(`Ran algorithm on Pyraminx: ${notation}`);
+          } else {
+            const moves = parseAlgorithm(notation);
+            if (moves.length > 0) {
+              toast.show(`Running: ${notation}`);
+              cubeScene.executeAlgorithm(moves, false, false, () => {
+                toast.show(`Completed: ${notation}`);
+              });
+            }
+          }
         });
-      }
+        return guideRenderer;
+      });
     }
-  });
+    return guideRendererPromise;
+  };
 
   // 7. Assist with Puzzle lazy-mounts on first visit to 'help' tab via ensureHelpCube()
 
@@ -241,11 +255,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const tipsModal = new TipsModal((stepId) => {
     tabManager.setTab('learn');
-    guideRenderer.setCategory('3x3');
-    setTimeout(() => {
-      const stepEl = document.getElementById(stepId);
-      stepEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 150);
+    void ensureGuideRenderer().then((renderer) => {
+      renderer.setCategory('3x3');
+      setTimeout(() => {
+        const stepEl = document.getElementById(stepId);
+        stepEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    });
   });
 
   // Header Buttons (Desktop Help Dropdown + Settings)
