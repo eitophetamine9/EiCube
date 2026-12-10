@@ -433,6 +433,7 @@ export class ControlsManager {
 
           <div class="tools-section tools-footer-actions">
             <button type="button" id="btn-tools-settings" class="btn btn-sm btn-secondary">Keybinds &amp; Settings</button>
+            <button type="button" id="btn-tools-share-link" class="btn btn-sm btn-secondary">Copy Share Link</button>
           </div>
         </div>
 
@@ -1209,6 +1210,23 @@ export class ControlsManager {
       this.openReplay(latest);
     });
 
+    this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
+      const qs = new URLSearchParams();
+      qs.set('puzzle', this.activePuzzle);
+      if (this.currentScramble) {
+        qs.set('scramble', this.currentScramble);
+      } else if (this.moveHistory.length > 0) {
+        qs.set('alg', this.moveHistory.join(' '));
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.show('Copied shareable EiCube studio link!');
+      } catch {
+        toast.show('Unable to copy link in this browser.');
+      }
+    });
+
     this.container.querySelector('#btn-drill-hint')?.addEventListener('click', () => {
       this.drillHintRevealed = !this.drillHintRevealed;
       this.refreshDrillBanner();
@@ -1251,6 +1269,23 @@ export class ControlsManager {
       }
       setToolsOpen(false);
       this.openReplay(latest);
+    });
+
+    this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
+      const qs = new URLSearchParams();
+      qs.set('puzzle', this.activePuzzle);
+      if (this.currentScramble) {
+        qs.set('scramble', this.currentScramble);
+      } else if (this.moveHistory.length > 0) {
+        qs.set('alg', this.moveHistory.join(' '));
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.show('Copied shareable EiCube studio link!');
+      } catch {
+        toast.show('Unable to copy link in this browser.');
+      }
     });
 
     this.refreshStatsPill();
