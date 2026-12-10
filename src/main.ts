@@ -12,7 +12,7 @@ import { toast } from './ui/toast';
 import { initThemeControls } from './ui/theme';
 import { MatrixBackdrop } from './ui/matrixBackdrop';
 import { LandingPageManager } from './ui/landing';
-import { HelpCubeManager } from './ui/helpCube';
+import type { HelpCubeManager } from './ui/helpCube';
 
 document.addEventListener('DOMContentLoaded', () => {
   initThemeControls();
@@ -137,27 +137,33 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // 5. Tab Manager & Landing Page
-  const ensureHelpCube = (): HelpCubeManager | null => {
+  let helpCubePromise: Promise<HelpCubeManager | null> | null = null;
+  const ensureHelpCube = async (): Promise<HelpCubeManager | null> => {
     if (helpCube) return helpCube;
     const helpMount = document.getElementById('help-cube-mount');
     if (!helpMount) return null;
-    helpCube = new HelpCubeManager(helpMount, {
-      getCurrentTrainerCube: () => {
-        const pz = controls.getActivePuzzle();
-        return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
-      },
-      getColorScheme: () => settings.getColorScheme(),
-      getCameraSensitivity: () => settings.getCameraSensitivity(),
-      onOpenInTrainer: (scannedState) => {
-        const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
-        controls.setTrainerPuzzle(targetPz);
-        switchTrainerPuzzle(targetPz);
-        cubeScene.setCubeState(scannedState);
-        tabManager.setTab('cube');
-        toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
-      },
-    });
-    return helpCube;
+    if (!helpCubePromise) {
+      helpCubePromise = import('./ui/helpCube').then(({ HelpCubeManager: HelpClass }) => {
+        helpCube = new HelpClass(helpMount, {
+          getCurrentTrainerCube: () => {
+            const pz = controls.getActivePuzzle();
+            return pz === '3x3' || pz === '2x2' ? cubeScene.getCubeState() : null;
+          },
+          getColorScheme: () => settings.getColorScheme(),
+          getCameraSensitivity: () => settings.getCameraSensitivity(),
+          onOpenInTrainer: (scannedState) => {
+            const targetPz = scannedState.size === 2 ? '2x2' : '3x3';
+            controls.setTrainerPuzzle(targetPz);
+            switchTrainerPuzzle(targetPz);
+            cubeScene.setCubeState(scannedState);
+            tabManager.setTab('cube');
+            toast.show(`Loaded physical cube into ${targetPz} Trainer!`);
+          },
+        });
+        return helpCube;
+      });
+    }
+    return helpCubePromise;
   };
 
   // Start Trainer cube paused while Home is active
@@ -173,7 +179,12 @@ document.addEventListener('DOMContentLoaded', () => {
       void ensureGuideRenderer();
     }
     if (tab === 'help') {
-      ensureHelpCube()?.setActive(true);
+      void ensureHelpCube().then((hc) => {
+        if (tabManager.getActiveTab() === 'help') {
+          hc?.setActive(true);
+          window.dispatchEvent(new Event('resize'));
+        }
+      });
     } else {
       helpCube?.setActive(false);
     }

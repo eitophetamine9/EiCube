@@ -693,8 +693,8 @@ describe("Rubik's Cube Pure Logic", () => {
   });
 
   it('keeps core guide and notation catalogs intact after legacy cleanup', () => {
-    expect(GUIDE_DATA.length).toBeGreaterThanOrEqual(7);
-    expect(OTHER_CUBES_GUIDES.length).toBeGreaterThanOrEqual(3);
+    expect(GUIDE_DATA.steps.length).toBeGreaterThanOrEqual(7);
+    expect(Object.keys(OTHER_CUBES_GUIDES).length).toBeGreaterThanOrEqual(3);
     expect(MOVES_GLOSSARY.length).toBeGreaterThan(15);
     expect(Object.keys(COLOR_SCHEMES).length).toBeGreaterThanOrEqual(4);
   });
