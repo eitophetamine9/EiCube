@@ -11,6 +11,7 @@ import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
 import { hasActiveStudioTool } from './toolsPopover';
+import { WcaTimerStateMachine } from './timerController';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -26,6 +27,7 @@ export class ControlsManager {
   private onPuzzleChange?: (puzzle: TrainerPuzzleType) => void;
   private onExecuteMoveDirect?: (move: string, isScramble?: boolean) => void;
   private onSpeedChange?: (speedMs: number) => void;
+  private wcaMachine: WcaTimerStateMachine = new WcaTimerStateMachine();
   private moveHistory: string[] = [];
   private pendingUndoSkipCount: number = 0;
 
@@ -1490,7 +1492,9 @@ export class ControlsManager {
   private startInspection(): void {
     this.stopInspection();
     this.isInspecting = true;
-    this.inspectionStartTime = performance.now();
+    const now = performance.now();
+    this.inspectionStartTime = now;
+    this.wcaMachine.startInspection(now);
     this.pendingPenalty = 'OK';
     this.playedBeep8s = false;
     this.playedBeep12s = false;
@@ -1498,26 +1502,22 @@ export class ControlsManager {
 
     this.inspectionInterval = window.setInterval(() => {
       if (!this.isInspecting) return;
-      const elapsedSec = (performance.now() - this.inspectionStartTime) / 1000;
-      if (elapsedSec >= 8 && !this.playedBeep8s) {
+      const { snapshot, triggeredCue } = this.wcaMachine.tickInspection(performance.now());
+      if (triggeredCue === '8s') {
         this.playedBeep8s = true;
-        this.playInspectionTone(660, 0.09);
-      }
-      if (elapsedSec >= 12 && !this.playedBeep12s) {
+        soundEngine.playInspectionCue('8s');
+      } else if (triggeredCue === '12s') {
         this.playedBeep12s = true;
-        this.playInspectionTone(880, 0.09);
+        soundEngine.playInspectionCue('12s');
       }
-      if (elapsedSec >= 17) {
-        this.pendingPenalty = 'DNF';
-      } else if (elapsedSec >= 15) {
-        this.pendingPenalty = '+2';
-      }
+      this.pendingPenalty = snapshot.penalty === 'none' ? 'OK' : snapshot.penalty;
       this.updateInspectionDisplay();
     }, 80);
   }
 
   private stopInspection(): void {
     this.isInspecting = false;
+    this.wcaMachine.stopInspection();
     if (this.inspectionInterval !== null) {
       clearInterval(this.inspectionInterval);
       this.inspectionInterval = null;
@@ -1551,25 +1551,6 @@ export class ControlsManager {
     } else {
       if (label) label.textContent = 'PENALTY';
       display.textContent = 'DNF';
-    }
-  }
-
-  private playInspectionTone(freq: number, durationSec: number): void {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.value = 0.06;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + durationSec);
-    } catch {
-      // Ignore audio blocks
     }
   }
 
