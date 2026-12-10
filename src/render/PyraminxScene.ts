@@ -164,7 +164,14 @@ export class PyraminxScene {
     window.addEventListener('pointerup', this.onPointerUpBound);
     window.addEventListener('pointercancel', this.onPointerUpBound);
 
-    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    let resizeRaf: number | null = null;
+    this.resizeObserver = new ResizeObserver(() => {
+      if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        this.handleResize();
+      });
+    });
     this.resizeObserver.observe(this.container);
 
     this.onVisibilityChangeBound = () => {

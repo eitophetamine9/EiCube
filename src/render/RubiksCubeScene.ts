@@ -144,8 +144,15 @@ export class RubiksCubeScene {
     this.queue = new AnimationQueue(200);
     this.setupAnimationQueue();
 
-    // Handle Window Resize
-    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    // Handle Window Resize (coalesced via rAF to avoid mobile layout thrashing)
+    let resizeRaf: number | null = null;
+    this.resizeObserver = new ResizeObserver(() => {
+      if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = null;
+        this.handleResize();
+      });
+    });
     this.resizeObserver.observe(this.container);
 
     // Mouse & Touch Drag-to-Turn Listeners (Capture phase ensures cube drag disables OrbitControls immediately)
