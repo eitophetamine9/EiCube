@@ -16,6 +16,8 @@ import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '.
 import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson, buildSolveSparklinePoints } from '../ui/sessionStats';
 import { WcaTimerStateMachine } from '../ui/timerController';
 import { analyzeCfopSolve, buildReplayShareUrl, formatReconstructionText, parseReplayQueryParams } from '../cube/reconstruction';
+import { pickWeakestCaseId, recordDrillAttempt, setCustomCaseNotation, DrillMasteryMap } from '../ui/drillMastery';
+import { createEiCubeBackup, restoreEiCubeBackup, validateEiCubeBackup } from '../ui/backup';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
 import { clampVolume, TURN_SOUND_PROFILES } from '../audio/soundEngine';
@@ -779,6 +781,50 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(parsed!.scramble).toBe(scramble);
     expect(parsed!.moves).toEqual(solutionMoves);
     expect(parsed!.rawMs).toBe(1000);
+  });
+
+  it('tracks spaced-repetition drill mastery, custom algs, and portable JSON backup round-trips', () => {
+    let map: DrillMasteryMap = {};
+    map = recordDrillAttempt(map, 'sune', 2400, 1000);
+    expect(map['sune'].status).toBe('learning');
+    expect(map['sune'].attempts).toBe(1);
+
+    for (let i = 0; i < 4; i++) {
+      map = recordDrillAttempt(map, 'sune', 2000, 2000 + i * 1000);
+    }
+    expect(map['sune'].status).toBe('mastered');
+    expect(map['sune'].bestMs).toBe(2000);
+
+    map = recordDrillAttempt(map, 't-perm', 5200, 1000);
+    expect(pickWeakestCaseId(['sune', 't-perm'], map, undefined, 10_000)).toBe('t-perm');
+
+    map = setCustomCaseNotation(map, 't-perm', "R U R' U' R' F R2 U' R' U' R U R' F'");
+    expect(map['t-perm'].customNotation).toContain("R' F R2");
+
+    // Portable backup export -> validate -> restore on mock Storage
+    const mem = new Map<string, string>([
+      ['eicube_theme_v1', 'dark'],
+      ['eicube_drill_mastery_v1', JSON.stringify(map)],
+    ]);
+    const mockStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        mem.set(k, v);
+      },
+    };
+    const exported = createEiCubeBackup(mockStorage);
+    const validated = validateEiCubeBackup(JSON.stringify(exported));
+    expect(validated.valid).toBe(true);
+    expect(validateEiCubeBackup('{"bad":true}').valid).toBe(false);
+
+    const dest = new Map<string, string>();
+    const restoredCount = restoreEiCubeBackup(validated.payload!, {
+      setItem: (k, v) => {
+        dest.set(k, v);
+      },
+    });
+    expect(restoredCount).toBe(2);
+    expect(dest.get('eicube_theme_v1')).toBe('dark');
   });
 });
 
