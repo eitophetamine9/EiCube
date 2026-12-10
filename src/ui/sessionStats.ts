@@ -4,6 +4,11 @@ export type SolvePenalty = 'OK' | '+2' | 'DNF';
 export const SESSION_BUCKETS = ['Main', 'One-Handed', 'Drills'] as const;
 export type SessionBucket = (typeof SESSION_BUCKETS)[number] | string;
 
+export interface SolveMoveLog {
+  move: string;
+  elapsedMs: number;
+}
+
 export interface SolveRecord {
   id: string;
   timestamp: number;
@@ -15,6 +20,7 @@ export interface SolveRecord {
   label?: string;
   scramble?: string;
   session?: string;
+  moveLog?: SolveMoveLog[];
 }
 
 export interface PuzzleStatsSummary {
