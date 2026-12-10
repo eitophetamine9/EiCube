@@ -221,10 +221,16 @@ export class SessionStatsManager {
   private activeSession: string = 'Main';
   private onChange?: () => void;
   private onReplayScramble?: (puzzle: string, scramble: string) => void;
+  private onWatchReplay?: (record: SolveRecord) => void;
 
-  constructor(onChange?: () => void, onReplayScramble?: (puzzle: string, scramble: string) => void) {
+  constructor(
+    onChange?: () => void,
+    onReplayScramble?: (puzzle: string, scramble: string) => void,
+    onWatchReplay?: (record: SolveRecord) => void
+  ) {
     this.onChange = onChange;
     this.onReplayScramble = onReplayScramble;
+    this.onWatchReplay = onWatchReplay;
     this.records = this.load();
     this.activeSession = this.loadActiveSession();
     if (typeof document !== 'undefined') {
@@ -527,6 +533,11 @@ export class SessionStatsManager {
                           <td>${rec.moves} (${tps} TPS)</td>
                           <td class="stats-row-actions">
                             ${
+                              rec.moveLog && rec.moveLog.length > 0
+                                ? `<button type="button" class="btn-tag-mini btn-tag-watch" data-stat-watch="${rec.id}" title="Watch 3D solve replay">Replay</button>`
+                                : ''
+                            }
+                            ${
                               rec.scramble
                                 ? `<button type="button" class="btn-tag-mini btn-tag-replay" data-stat-replay="${rec.id}" title="Retry this scramble">Retry</button>`
                                 : ''
@@ -559,6 +570,17 @@ export class SessionStatsManager {
       btn.addEventListener('click', () => {
         const s = btn.dataset.statsSession;
         if (s) this.setActiveSession(s);
+      });
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-stat-watch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.statWatch;
+        const rec = this.records.find((r) => r.id === id);
+        if (rec) {
+          this.close();
+          this.onWatchReplay?.(rec);
+        }
       });
     });
 
