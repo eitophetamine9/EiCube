@@ -124,6 +124,39 @@ export function summarizePuzzleStats(
   };
 }
 
+/**
+ * Builds normalized SVG polyline coordinates (oldest -> newest) for up to 30 valid solves.
+ */
+export function buildSolveSparklinePoints(
+  records: SolveRecord[],
+  width: number = 320,
+  height: number = 56
+): { points: string; minMs: number; maxMs: number; count: number } | null {
+  const valid = records
+    .slice(0, 30)
+    .reverse()
+    .map(getEffectiveTimeMs)
+    .filter((v): v is number => v !== null);
+  if (valid.length < 2) return null;
+
+  const minMs = Math.min(...valid);
+  const maxMs = Math.max(...valid);
+  const span = Math.max(1, maxMs - minMs);
+  const padX = 6;
+  const padY = 6;
+  const innerW = width - padX * 2;
+  const innerH = height - padY * 2;
+
+  const pts = valid.map((ms, idx) => {
+    const x = padX + (idx / (valid.length - 1)) * innerW;
+    const normY = (ms - minMs) / span;
+    const y = padY + (1 - normY) * innerH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  return { points: pts.join(' '), minMs, maxMs, count: valid.length };
+}
+
 export function formatSolveTime(ms: number | null): string {
   if (ms === null) return 'DNF';
   const totalSeconds = Math.floor(ms / 1000);
@@ -411,7 +444,7 @@ export class SessionStatsManager {
         </div>
       </div>
 
-      <div class="stats-kpi-grid stats-kpi-grid-5">
+      <div class="stats-kpi-grid stats-kpi-grid-6">
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Best Single (PB)</span>
           <strong class="stats-kpi-val">${summary.pb !== null ? formatSolveTime(summary.pb) : '--'}</strong>
@@ -425,6 +458,10 @@ export class SessionStatsManager {
           <strong class="stats-kpi-val">${summary.ao12 !== null ? formatSolveTime(summary.ao12) : '--'}</strong>
         </div>
         <div class="stats-kpi-card">
+          <span class="stats-kpi-label">Current Ao50</span>
+          <strong class="stats-kpi-val">${summary.ao50 !== null ? formatSolveTime(summary.ao50) : '--'}</strong>
+        </div>
+        <div class="stats-kpi-card">
           <span class="stats-kpi-label">Mean (${summary.count})</span>
           <strong class="stats-kpi-val">${summary.mean !== null ? formatSolveTime(summary.mean) : '--'}</strong>
         </div>
@@ -433,6 +470,22 @@ export class SessionStatsManager {
           <strong class="stats-kpi-val">${summary.avgTps !== null ? `${summary.avgTps.toFixed(1)}` : '--'}</strong>
         </div>
       </div>
+
+      ${(() => {
+        const spark = buildSolveSparklinePoints(filtered, 360, 56);
+        if (!spark) return '';
+        return `
+          <div class="stats-sparkline-card" aria-label="Recent solve trend chart">
+            <div class="stats-sparkline-head">
+              <span>Solve Trend (last ${spark.count})</span>
+              <span>Fastest ${formatSolveTime(spark.minMs)} · Slowest ${formatSolveTime(spark.maxMs)}</span>
+            </div>
+            <svg class="stats-sparkline-svg" viewBox="0 0 360 56" preserveAspectRatio="none" aria-hidden="true">
+              <polyline fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${spark.points}" />
+            </svg>
+          </div>
+        `;
+      })()}
 
       ${
         filtered.length === 0
