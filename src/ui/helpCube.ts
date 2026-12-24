@@ -1,4 +1,4 @@
-﻿import '../styles/assist.css';
+import '../styles/assist.css';
 import { Face, ColorSchemeId } from '../cube/types';
 import {
   CubeState,
@@ -184,8 +184,8 @@ export class HelpCubeManager {
           </div>
           <div class="help-preset-actions">
             <div class="help-puzzle-switch" role="group" aria-label="Scanner Puzzle Size">
-              <button type="button" class="btn btn-sm ${this.puzzleSize === 3 ? 'btn-primary' : 'btn-secondary'}" data-help-puzzle="3">3Ã—3</button>
-              <button type="button" class="btn btn-sm ${this.puzzleSize === 2 ? 'btn-primary' : 'btn-secondary'}" data-help-puzzle="2">2Ã—2</button>
+              <button type="button" class="btn btn-sm ${this.puzzleSize === 3 ? 'btn-primary' : 'btn-secondary'}" data-help-puzzle="3">3&times;3</button>
+              <button type="button" class="btn btn-sm ${this.puzzleSize === 2 ? 'btn-primary' : 'btn-secondary'}" data-help-puzzle="2">2&times;2</button>
             </div>
             <button type="button" class="btn btn-sm btn-secondary" id="help-btn-sample">Load Sample</button>
             <button type="button" class="btn btn-sm btn-secondary" id="help-btn-from-trainer">Use Current Cube</button>
@@ -207,7 +207,7 @@ export class HelpCubeManager {
 
             <div id="help-upload-pane" class="help-input-pane ${this.inputMode === 'upload' ? 'is-active' : ''}">
               <p class="help-subnote">
-                Keep <strong>White on Top</strong> and <strong>Green in Front</strong> as your reference. Upload a clear square-ish photo for each face â€” colors auto-calibrate from your 6 centers.
+                Keep <strong>White on Top</strong> and <strong>Green in Front</strong> as your reference. Upload a clear square-ish photo for each face &mdash; colors auto-calibrate from your 6 centers.
               </p>
               <div class="help-upload-grid" id="help-upload-grid"></div>
             </div>
@@ -790,7 +790,7 @@ export class HelpCubeManager {
             if (badge) {
               badge.textContent =
                 this.liveSampled[4] === this.activeScanFace
-                  ? `Detected ${this.activeScanFace} center â€” hold steady`
+                  ? `Detected ${this.activeScanFace} center — hold steady`
                   : `Show ${FACE_LABELS[this.activeScanFace].colorName} center`;
             }
           }
@@ -933,7 +933,7 @@ export class HelpCubeManager {
       } else if (this.solveResult.alreadySolved) {
         diagEl.innerHTML = `<div class="diag-pill is-ok">Cube is already solved! Load a scramble or scan a scrambled cube to see the guide.</div>`;
       } else {
-        diagEl.innerHTML = `<div class="diag-pill is-ok">Valid ${this.puzzleSize}x${this.puzzleSize} cube verified â€” ready in <strong>${this.solveResult.moves.length} moves</strong> (${this.solveResult.stages.length} steps).</div>`;
+        diagEl.innerHTML = `<div class="diag-pill is-ok">Valid ${this.puzzleSize}x${this.puzzleSize} cube verified &mdash; ready in <strong>${this.solveResult.moves.length} moves</strong> (${this.solveResult.stages.length} steps).</div>`;
       }
     }
 

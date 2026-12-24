@@ -47,15 +47,15 @@ export class LandingPageManager {
             <div class="landing-hero-copy">
               <div class="landing-eyebrow">
                 <span class="landing-eyebrow-dot" aria-hidden="true"></span>
-                <span>ZERO-LOGIN SPEEDSOLVING STUDIO // ${APP_VERSION}</span>
+                <span>SPEEDSOLVING STUDIO &middot; ${APP_VERSION}</span>
               </div>
               <h1 id="landing-hero-title" class="landing-title">
                 <img class="landing-hero-logo" src="./eicube-logo.svg" width="56" height="56" alt="" aria-hidden="true" />
                 <span>EiCube</span>
               </h1>
-              <p class="landing-subhead">3D cubing in browser.</p>
+              <p class="landing-subhead">3D cubing in your browser.</p>
               <p class="landing-lead">
-                Practice 2x2, 3x3, 4x4, and Pyraminx with quaternion full-sphere camera rotation, WCA 15-second inspection, tactile turn SFX, and OLL/PLL drills â€” no account required.
+                Solve 2x2, 3x3, 4x4, and Pyraminx in 3D with WCA timing, algorithm drills, and solve replay.
               </p>
 
               <div class="landing-hero-actions">
@@ -67,7 +67,7 @@ export class LandingPageManager {
                   </svg>
                 </button>
                 <a class="btn btn-secondary btn-landing-cta" href="./moves.html">
-                  <span>Explore Move GIFs</span>
+                  <span>Move GIFs</span>
                 </a>
                 <button type="button" class="btn btn-secondary btn-landing-cta" id="btn-landing-assist">
                   <span>Assist with Puzzle</span>
@@ -81,11 +81,11 @@ export class LandingPageManager {
                 </div>
                 <div class="landing-meta-item">
                   <dt>Camera</dt>
-                  <dd>Full-Sphere X/Y/Z</dd>
+                  <dd>360&deg; Free Orbit</dd>
                 </div>
                 <div class="landing-meta-item">
                   <dt>Timing</dt>
-                  <dd>WCA + Ao5 / Ao12</dd>
+                  <dd>WCA + Ao5 / Ao12 / Ao50</dd>
                 </div>
               </dl>
             </div>
@@ -95,7 +95,7 @@ export class LandingPageManager {
                 <div class="landing-stage-topbar">
                   <span class="landing-stage-badge">
                     <span class="landing-live-dot" aria-hidden="true"></span>
-                    Interactive Stage â€¢ Drag in 3D
+                    Live 3D &middot; Drag to turn
                   </span>
                   <div class="landing-stage-top-actions">
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-landing-demo-turn">Run Trigger</button>
@@ -104,8 +104,8 @@ export class LandingPageManager {
                 </div>
                 <div id="landing-cube-stage" class="landing-cube-canvas-host" aria-label="Interactive 3D Rubik's Cube showcase"></div>
                 <div class="landing-stage-footer">
-                  <span class="landing-stage-caption">Tumbling 3-axis quaternion orbit. Click and drag to inspect freely.</span>
-                  <button type="button" class="landing-stage-link" id="btn-landing-open-trainer">Open Full Studio -></button>
+                  <span class="landing-stage-caption">Drag stickers to turn, drag empty space to orbit.</span>
+                  <button type="button" class="landing-stage-link" id="btn-landing-open-trainer">Open Studio -&gt;</button>
                 </div>
               </div>
             </div>
@@ -116,8 +116,8 @@ export class LandingPageManager {
         <section class="landing-section" aria-labelledby="landing-cap-title">
           <div class="landing-wrap">
             <div class="landing-section-head">
-              <span class="landing-section-kicker">Architecture</span>
-              <h2 id="landing-cap-title" class="landing-section-title">Built for uninterrupted fingertricks and spatial clarity.</h2>
+              <span class="landing-section-kicker">Features</span>
+              <h2 id="landing-cap-title" class="landing-section-title">Everything you need to practice.</h2>
             </div>
 
             <div class="landing-cap-grid">
@@ -129,8 +129,8 @@ export class LandingPageManager {
                     <line x1="12" y1="3" x2="12" y2="21"></line>
                   </svg>
                 </div>
-                <h3>Full-Sphere X / Y / Z Orbit</h3>
-                <p>Quaternion arcball tracks pitch, yaw, and screen-space roll without gimbal locks or awkward vertical stops.</p>
+                <h3>360&deg; Free Orbit</h3>
+                <p>Smooth 3-axis camera rotation with zero angle locks.</p>
               </article>
 
               <article class="landing-cap-card">
@@ -141,8 +141,8 @@ export class LandingPageManager {
                     <line x1="9" y1="2" x2="15" y2="2"></line>
                   </svg>
                 </div>
-                <h3>WCA Inspection & Session Stats</h3>
-                <p>15-second audio countdown cues, +2 and DNF toggles, and persistent trimmed Ao5 / Ao12 tracking.</p>
+                <h3>WCA Timer &amp; Stats</h3>
+                <p>15s inspection cues, +2/DNF penalties, Ao50, and daily scrambles.</p>
               </article>
 
               <article class="landing-cap-card">
@@ -153,18 +153,18 @@ export class LandingPageManager {
                     <polyline points="2 12 12 17 22 12"></polyline>
                   </svg>
                 </div>
-                <h3>OLL, PLL & Parity Drills</h3>
-                <p>Automatically invert and scramble directly to any algorithm case so you drill recognition instead of repeating setups.</p>
+                <h3>Algorithm Drills</h3>
+                <p>Auto-setup OLL, PLL, and parity cases with spaced repetition.</p>
               </article>
 
               <article class="landing-cap-card">
                 <div class="landing-cap-icon" aria-hidden="true">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M7 7l10 10-5 5V2l5 5L7 17"></path>
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
                   </svg>
                 </div>
-                <h3>Custom Palettes & WebBLE</h3>
-                <p>Switch classic black bezel, stickerless bright, or high-contrast finishes and pair Bluetooth smart cubes over GATT.</p>
+                <h3>3D Replay &amp; Offline</h3>
+                <p>Scrub solve reconstructions with CFOP splits, even offline.</p>
               </article>
             </div>
           </div>
@@ -175,7 +175,7 @@ export class LandingPageManager {
           <div class="landing-wrap">
             <div class="landing-section-head">
               <span class="landing-section-kicker">Puzzles</span>
-              <h2 id="landing-puzzles-title" class="landing-section-title">Jump directly into a puzzle stage.</h2>
+              <h2 id="landing-puzzles-title" class="landing-section-title">Pick a puzzle.</h2>
             </div>
 
             <div class="landing-puzzle-grid">
@@ -184,8 +184,8 @@ export class LandingPageManager {
                   <span class="landing-puzzle-tag">3x3x3</span>
                   <span class="landing-puzzle-arrow" aria-hidden="true">-&gt;</span>
                 </div>
-                <h3>Standard Speedcube</h3>
-                <p>Full CFOP trainer with slice turns (M, E, S), wide turns, and 20-move scrambles.</p>
+                <h3>Standard Cube</h3>
+                <p>CFOP, slice turns, and 20-move scrambles.</p>
               </button>
 
               <button type="button" class="landing-puzzle-card" data-launch-puzzle="2x2">
@@ -194,7 +194,7 @@ export class LandingPageManager {
                   <span class="landing-puzzle-arrow" aria-hidden="true">-&gt;</span>
                 </div>
                 <h3>Pocket Cube</h3>
-                <p>Rapid corner permutations tailored for Ortega OLL and PBL pattern drills.</p>
+                <p>Fast corner solves and Ortega drills.</p>
               </button>
 
               <button type="button" class="landing-puzzle-card" data-launch-puzzle="4x4">
@@ -202,8 +202,8 @@ export class LandingPageManager {
                   <span class="landing-puzzle-tag">4x4x4</span>
                   <span class="landing-puzzle-arrow" aria-hidden="true">-&gt;</span>
                 </div>
-                <h3>Rubiks Revenge</h3>
-                <p>Includes inner slice planes (2R, 2L, M, E, S), wide turns, and 40-move center scrambles.</p>
+                <h3>Rubik's Revenge</h3>
+                <p>Wide turns, inner slices, and parity cases.</p>
               </button>
 
               <button type="button" class="landing-puzzle-card" data-launch-puzzle="pyraminx">
@@ -212,7 +212,7 @@ export class LandingPageManager {
                   <span class="landing-puzzle-arrow" aria-hidden="true">-&gt;</span>
                 </div>
                 <h3>Pyraminx</h3>
-                <p>Full solid vertex and axial layer turns with zero-gap matte mesh geometry.</p>
+                <p>Layer and tip turns with L4E practice.</p>
               </button>
             </div>
           </div>
@@ -223,7 +223,7 @@ export class LandingPageManager {
           <div class="landing-wrap landing-footer-inner">
             <div class="landing-footer-brand">
               <strong>EiCube</strong>
-              <span>Browser 3D Puzzle Trainer â€¢ ${APP_VERSION}</span>
+              <span>3D Puzzle Trainer &middot; ${APP_VERSION}</span>
             </div>
             <div class="landing-footer-links">
               <button type="button" class="btn-text-sm" id="btn-landing-footer-learn">Learn Puzzles</button>
