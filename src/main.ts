@@ -70,12 +70,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const switchTrainerPuzzle = (puzzle: TrainerPuzzleType) => {
     if (puzzle === 'pyraminx') {
       // Hide cube canvas
-      cubeScene['renderer'].domElement.style.display = 'none';
+      cubeScene.getCanvasElement().style.display = 'none';
       cubeScene.setActive(false);
 
       void ensurePyraminxScene().then((scene) => {
         if (controls.getActivePuzzle() !== 'pyraminx') return;
-        scene['renderer'].domElement.style.display = 'block';
+        scene.getCanvasElement().style.display = 'block';
         scene.setRotateSpeed(settings.getCameraSensitivity());
         scene.setColorScheme(settings.getColorScheme());
         scene.reset();
@@ -84,10 +84,10 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       // Hide pyraminx canvas if active
       if (pyraScene) {
-        pyraScene['renderer'].domElement.style.display = 'none';
+        pyraScene.getCanvasElement().style.display = 'none';
         pyraScene.setActive(false);
       }
-      cubeScene['renderer'].domElement.style.display = 'block';
+      cubeScene.getCanvasElement().style.display = 'block';
 
       const size = puzzle === '2x2' ? 2 : puzzle === '4x4' ? 4 : 3;
       cubeScene.setSize(size);
@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tabManager.setTab('cube');
     },
     onDemoTurn: () => {
-      if (cubeScene['renderer'].domElement.style.display === 'none' && pyraScene) {
+      if (cubeScene.getCanvasElement().style.display === 'none' && pyraScene) {
         ['R', 'U', "R'", "U'"].forEach((t) => pyraScene?.executeMove(t));
       } else {
         const moves = parseAlgorithm("R U R' U'");
