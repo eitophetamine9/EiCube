@@ -1029,5 +1029,20 @@ describe("Rubik's Cube Pure Logic", () => {
     const mirrored = mirrorAlgorithm(cross.scramble);
     expect(computeAlgMetrics(mirrored).htm).toBe(computeAlgMetrics(cross.scramble).htm);
   });
+
+  it('round-trips v1.4.0 alg favorites and Eco Mode through portable JSON backup', () => {
+    const src = new Map<string, string>([
+      ['eicube_eco_mode_v1', 'true'],
+      ['eicube_alg_favorites_v1', JSON.stringify([{ id: 'f1', name: 'Sune', notation: "R U R' U R U2 R'", createdAt: 1 }])],
+    ]);
+    const backup = createEiCubeBackup({ getItem: (k) => src.get(k) ?? null });
+    const parsed = validateEiCubeBackup(JSON.stringify(backup));
+    expect(parsed.valid).toBe(true);
+    const dest = new Map<string, string>();
+    const count = restoreEiCubeBackup(parsed.payload!, { setItem: (k, v) => { dest.set(k, v); } });
+    expect(count).toBe(2);
+    expect(dest.get('eicube_eco_mode_v1')).toBe('true');
+    expect(dest.get('eicube_alg_favorites_v1')).toContain('Sune');
+  });
 });
 
