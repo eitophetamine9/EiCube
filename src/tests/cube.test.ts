@@ -24,6 +24,7 @@ import { formatMoveCountLabel, renderHistoryListMarkup } from '../ui/historyPane
 import { buildScrambleShareUrl } from '../ui/scrambleBanner';
 import { buildDrillBannerViewModel } from '../ui/drillBanner';
 import { simulateScrambleCube, extractAnySizeFaceNet, renderScrambleNetSvg } from '../cube/scramblePreview';
+import { CORE_F2L_CASES, generateCrossChallenge, isWhiteCrossSolved, scoreCrossEfficiency } from '../cube/crossTrainer';
 import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
@@ -916,6 +917,33 @@ describe("Rubik's Cube Pure Logic", () => {
       expect(svg).toContain('scramble-preview-svg');
       expect((svg.match(/<rect /g) ?? []).length).toBe(expectedRects);
       expect(svg).toContain(COLOR_SCHEMES.stickerless.cubeFaces.F);
+    }
+  });
+
+  it('generates solvable 1..8-move White Cross challenges, detects cross completion, and validates 12 F2L setups', () => {
+    for (let depth = 1; depth <= 8; depth++) {
+      const ch = generateCrossChallenge(depth);
+      expect(ch.targetMoves).toBe(depth);
+      expect(ch.setupMoves.length).toBe(depth);
+      const state = simulateScrambleCube(ch.scramble, 3);
+      expect(isWhiteCrossSolved(state)).toBe(false);
+      for (const m of ch.optimalSolution) {
+        const turn = resolveTurn(m, undefined, 3);
+        state.applyTurn(turn.axis, turn.layers, turn.angle);
+      }
+      expect(isWhiteCrossSolved(state)).toBe(true);
+    }
+
+    expect(scoreCrossEfficiency(5, 5).rating).toBe('Optimal');
+    expect(scoreCrossEfficiency(7, 5).rating).toBe('Great');
+    expect(scoreCrossEfficiency(9, 5).rating).toBe('Good');
+    expect(scoreCrossEfficiency(12, 5).rating).toBe('Keep Practicing');
+
+    expect(CORE_F2L_CASES.length).toBe(12);
+    for (const f2l of CORE_F2L_CASES) {
+      const drill = buildDrillMoves('3x3', f2l.notation);
+      expect(drill.setupMoves.length).toBeGreaterThan(0);
+      expect(drill.solutionMoves.length).toBeGreaterThan(0);
     }
   });
 });

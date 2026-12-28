@@ -19,6 +19,7 @@ import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
 import { loadDrillMastery, recordDrillAttempt } from './drillMastery';
+import { CrossChallenge, generateCrossChallenge, isWhiteCrossSolved, scoreCrossEfficiency } from '../cube/crossTrainer';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -61,6 +62,7 @@ export class ControlsManager {
 
   // Drill & Hint state
   private activeDrill: DrillCaseSelection | null = null;
+  private activeCrossChallenge: CrossChallenge | null = null;
   private drillStepIndex: number = 0;
   private drillHintRevealed: boolean = false;
   private hintEnabled: boolean = false;
@@ -118,9 +120,14 @@ export class ControlsManager {
       },
     });
 
-    this.drillModal = new DrillModal((selection) => {
-      this.startDrillCase(selection);
-    });
+    this.drillModal = new DrillModal(
+      (selection) => {
+        this.startDrillCase(selection);
+      },
+      (challenge) => {
+        this.startCrossChallenge(challenge);
+      }
+    );
 
     this.render();
     this.setupSpacebarTimer();
@@ -191,6 +198,7 @@ export class ControlsManager {
     }
     this.spaceHoldState = 'idle';
     this.activeDrill = null;
+    this.activeCrossChallenge = null;
     this.drillStepIndex = 0;
     this.drillHintRevealed = false;
     this.currentScramble = '';
@@ -1252,13 +1260,17 @@ export class ControlsManager {
     });
 
     this.container.querySelector('#btn-drill-retry')?.addEventListener('click', () => {
-      if (this.activeDrill) {
+      if (this.activeCrossChallenge) {
+        const next = generateCrossChallenge(this.activeCrossChallenge.targetMoves);
+        this.startCrossChallenge(next);
+      } else if (this.activeDrill) {
         this.startDrillCase(this.activeDrill);
       }
     });
 
     this.container.querySelector('#btn-drill-exit')?.addEventListener('click', () => {
       this.activeDrill = null;
+      this.activeCrossChallenge = null;
       this.drillStepIndex = 0;
       this.drillHintRevealed = false;
       this.refreshDrillBanner();
@@ -1713,6 +1725,17 @@ export class ControlsManager {
       }
       this.refreshDrillBanner();
     }
+    if (this.activeCrossChallenge && this.activePuzzle === '3x3') {
+      const state = this.scene.getCubeState();
+      if (isWhiteCrossSolved(state)) {
+        this.stopTimer();
+        const score = scoreCrossEfficiency(this.moveHistory.length, this.activeCrossChallenge.targetMoves);
+        soundEngine.playSolvedChime();
+        const deltaStr = score.delta <= 0 ? 'Optimal!' : `+${score.delta} over target`;
+        toast.show(`White Cross solved in ${score.actualMoves} moves (${score.rating} · ${deltaStr})`);
+      }
+      this.refreshDrillBanner();
+    }
     this.renderHistory();
     this.refreshHintBanner();
   }
@@ -1860,7 +1883,28 @@ export class ControlsManager {
     }
   }
 
+  public startCrossChallenge(challenge: CrossChallenge): void {
+    if (this.activePuzzle !== '3x3') {
+      this.setTrainerPuzzle('3x3');
+    } else {
+      this.clearHistory();
+      this.resetTimer();
+    }
+    this.activeDrill = null;
+    this.activeCrossChallenge = challenge;
+    this.currentScramble = challenge.scramble;
+    this.scene.resetCube();
+    this.scene.executeAlgorithm(challenge.setupMoves, false, true);
+    updateScrambleBannerDom(this.container, challenge.scramble, `Cross (${challenge.targetMoves}m target):`);
+    this.refreshScramblePreview();
+    this.refreshDrillBanner();
+    this.refreshToolsIndicator();
+    this.isAwaitingFirstMoveAfterScramble = true;
+    toast.show(`White Cross ready! Target: <= ${challenge.targetMoves} moves.`);
+  }
+
   public startDrillCase(selection: DrillCaseSelection): void {
+    this.activeCrossChallenge = null;
     if (selection.puzzle !== this.activePuzzle) {
       this.setTrainerPuzzle(selection.puzzle);
     } else {
@@ -1935,8 +1979,22 @@ export class ControlsManager {
     const label = this.container.querySelector<HTMLElement>('#drill-banner-label');
     const info = this.container.querySelector<HTMLElement>('#drill-banner-info');
     const revealBtn = this.container.querySelector<HTMLButtonElement>('#btn-drill-hint');
+    const retryBtn = this.container.querySelector<HTMLButtonElement>('#btn-drill-retry');
     if (!banner || !label || !info) return;
 
+    if (this.activeCrossChallenge) {
+      banner.style.display = 'flex';
+      label.textContent = `Cross Trainer (${this.activeCrossChallenge.targetMoves}m target)`;
+      const optStr = this.activeCrossChallenge.optimalSolution.join(' ');
+      info.textContent = this.drillHintRevealed
+        ? `Optimal: ${optStr} · ${this.moveHistory.length} moves used`
+        : `Solve the 4 White cross edges · ${this.moveHistory.length}/${this.activeCrossChallenge.targetMoves} moves`;
+      if (revealBtn) revealBtn.textContent = this.drillHintRevealed ? 'Hide Sol' : 'Show Sol';
+      if (retryBtn) retryBtn.textContent = 'Next Cross';
+      return;
+    }
+
+    if (retryBtn) retryBtn.textContent = 'Retry';
     const vm = buildDrillBannerViewModel(this.activeDrill, this.drillStepIndex, this.drillHintRevealed);
     banner.style.display = vm.visible ? 'flex' : 'none';
     if (!vm.visible) return;
@@ -2013,7 +2071,7 @@ export class ControlsManager {
     const anyActive = hasActiveStudioTool({
       wcaInspectionEnabled: this.wcaInspectionEnabled,
       hintEnabled: this.hintEnabled,
-      hasActiveDrill: Boolean(this.activeDrill),
+      hasActiveDrill: Boolean(this.activeDrill || this.activeCrossChallenge),
       dailyModeActive: this.isDailyChallengeActive,
     });
     dot.style.display = anyActive ? 'inline-block' : 'none';
