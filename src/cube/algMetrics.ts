@@ -136,3 +136,35 @@ export function simplifyAlgorithm(notation: string): string {
     .filter(Boolean)
     .join(' ');
 }
+
+import { CubeState } from './CubeState';
+import { resolveTurn } from './moves';
+
+/**
+ * Computes the cycle order (number of repetitions to return to solved) on a 2x2 or 3x3 cube.
+ * Maximum order in the 3x3 Rubik's Cube group is 1260.
+ */
+export function computeAlgorithmOrder(
+  notation: string,
+  size: 2 | 3 = 3,
+  maxOrder: number = 1260
+): number {
+  const tokens = parseAlgorithm(notation);
+  if (tokens.length === 0) return 0;
+
+  const turns = tokens
+    .map((t) => resolveTurn(t, undefined, size))
+    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+  if (turns.length === 0) return 0;
+
+  const state = new CubeState(size);
+  for (let rep = 1; rep <= maxOrder; rep++) {
+    for (const turn of turns) {
+      state.applyTurn(turn.axis, turn.layers, turn.angle);
+    }
+    if (state.isSolved()) {
+      return rep;
+    }
+  }
+  return maxOrder;
+}
