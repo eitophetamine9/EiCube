@@ -1088,6 +1088,7 @@ export class ControlsManager {
         const scheme = btn.dataset.toolsScheme as ColorSchemeId;
         if (scheme && scheme in COLOR_SCHEMES) {
           this.settings.setColorScheme(scheme);
+          this.refreshScramblePreview();
           this.container.querySelectorAll<HTMLButtonElement>('[data-tools-scheme]').forEach((b) => {
             const active = b.dataset.toolsScheme === scheme;
             b.classList.toggle('btn-primary', active);
@@ -1892,6 +1893,10 @@ export class ControlsManager {
     this.refreshHintBanner();
     this.refreshToolsIndicator();
     toast.show(`Drill ready: ${selection.item.name}`);
+  }
+
+  public refreshColorSchemePreview(): void {
+    this.refreshScramblePreview();
   }
 
   private refreshScramblePreview(): void {
