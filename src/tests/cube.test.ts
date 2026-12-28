@@ -13,7 +13,7 @@ import { PyraminxState, generatePyraminxScramble } from '../cube/pyraminxState';
 import { OTHER_CUBES_GUIDES } from '../content/otherCubesData';
 import { PUZZLE_VIDEOS } from '../content/videoData';
 import { SettingsManager, DEFAULT_KEYBINDS, TWOHAND_SPEEDCUBE_KEYBINDS } from '../ui/settings';
-import { calculateWcaAverage, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson, buildSolveSparklinePoints } from '../ui/sessionStats';
+import { calculateWcaAverage, calculateBestWcaAverage, buildTimeHistogram, summarizePuzzleStats, SolveRecord, exportSessionCsv, exportSessionJson, buildSolveSparklinePoints } from '../ui/sessionStats';
 import { WcaTimerStateMachine } from '../ui/timerController';
 import { analyzeCfopSolve, buildReplayShareUrl, formatReconstructionText, parseReplayQueryParams } from '../cube/reconstruction';
 import { pickWeakestCaseId, recordDrillAttempt, setCustomCaseNotation, DrillMasteryMap } from '../ui/drillMastery';
@@ -968,6 +968,34 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(favs[0].name).toBe('T-Perm');
     favs = removeAlgFavorite(favs, favs[0].id);
     expect(favs.length).toBe(0);
+  });
+
+  it('computes rolling Best Ao5/Ao12, time-distribution histogram buckets, and CSV note escaping', () => {
+    const times = [18000, 17500, 16000, 12000, 11500, 11000, 10500, 10000]; // newest-first -> oldest 5 are fastest
+    const recs: SolveRecord[] = times.map((rawMs, idx) => ({
+      id: `s-${idx}`,
+      timestamp: 1000 + idx,
+      puzzle: '3x3',
+      rawMs,
+      penalty: 'OK',
+      moves: 48,
+      mode: 'free',
+      note: idx === 0 ? 'Great cross, PLL skip' : undefined,
+    }));
+
+    const summary = summarizePuzzleStats(recs, '3x3');
+    expect(summary.ao5).not.toBeNull();
+    expect(summary.bestAo5).not.toBeNull();
+    expect(summary.bestAo5!).toBeLessThan(summary.ao5!);
+    expect(calculateBestWcaAverage(recs, 5)).toBe(summary.bestAo5);
+
+    const hist = buildTimeHistogram(recs, 5);
+    expect(hist.length).toBe(5);
+    expect(hist.reduce((sum, b) => sum + b.count, 0)).toBe(recs.length);
+
+    const csv = exportSessionCsv(recs);
+    expect(csv).toContain(',note,scramble');
+    expect(csv).toContain('"Great cross, PLL skip"');
   });
 });
 
