@@ -13,6 +13,7 @@ import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/sou
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
 import { formatMoveCountLabel, renderHistoryListMarkup } from './historyPanel';
 import { buildScrambleShareUrl, updateScrambleBannerDom } from './scrambleBanner';
+import { renderScrambleNetSvg } from '../cube/scramblePreview';
 import { buildDrillBannerViewModel } from './drillBanner';
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
@@ -38,6 +39,7 @@ export class ControlsManager {
   private onSpeedChange?: (speedMs: number) => void;
   private wcaMachine: WcaTimerStateMachine = new WcaTimerStateMachine();
   private isDailyChallengeActive: boolean = false;
+  private scramblePreviewOpen: boolean = false;
   private moveHistory: string[] = [];
   private solveMoveLog: SolveMoveLog[] = [];
   private pendingUndoSkipCount: number = 0;
@@ -447,6 +449,14 @@ export class ControlsManager {
         <div id="scramble-banner" class="scramble-banner" style="display: none;">
           <div class="scramble-label">Scramble:</div>
           <div id="scramble-notation" class="scramble-notation"></div>
+          <button id="btn-toggle-scramble-preview" class="btn-icon-subtle" title="Toggle 2D scramble map preview" aria-label="Toggle 2D scramble map preview" aria-pressed="${this.scramblePreviewOpen}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </button>
           <button id="btn-copy-scramble" class="btn-icon-subtle" title="Copy scramble" aria-label="Copy scramble notation">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -463,6 +473,8 @@ export class ControlsManager {
             </svg>
           </button>
         </div>
+
+        <div id="scramble-preview-card" class="scramble-preview-card" style="display: none;" aria-label="2D Scramble Preview Map"></div>
 
         <div id="drill-banner" class="scramble-banner drill-banner" style="display: none;">
           <div class="scramble-label" id="drill-banner-label">Drill</div>
