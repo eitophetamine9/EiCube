@@ -1260,13 +1260,17 @@ export class ControlsManager {
     });
 
     this.container.querySelector('#btn-drill-retry')?.addEventListener('click', () => {
-      if (this.activeDrill) {
+      if (this.activeCrossChallenge) {
+        const next = generateCrossChallenge(this.activeCrossChallenge.targetMoves);
+        this.startCrossChallenge(next);
+      } else if (this.activeDrill) {
         this.startDrillCase(this.activeDrill);
       }
     });
 
     this.container.querySelector('#btn-drill-exit')?.addEventListener('click', () => {
       this.activeDrill = null;
+      this.activeCrossChallenge = null;
       this.drillStepIndex = 0;
       this.drillHintRevealed = false;
       this.refreshDrillBanner();
@@ -2067,7 +2071,7 @@ export class ControlsManager {
     const anyActive = hasActiveStudioTool({
       wcaInspectionEnabled: this.wcaInspectionEnabled,
       hintEnabled: this.hintEnabled,
-      hasActiveDrill: Boolean(this.activeDrill),
+      hasActiveDrill: Boolean(this.activeDrill || this.activeCrossChallenge),
       dailyModeActive: this.isDailyChallengeActive,
     });
     dot.style.display = anyActive ? 'inline-block' : 'none';
