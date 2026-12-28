@@ -41,7 +41,7 @@ export function extractAnySizeFaceNet(state: CubeState): NxNFaceNet {
   const toIdx = (coord: number) => Math.max(0, Math.min(n - 1, Math.round(coord + maxCoord)));
 
   for (const cubie of state.cubies) {
-    const [x, y, z] = cubie.position;
+    const [x, y, z] = cubie.coords;
     for (const sticker of cubie.stickers) {
       const [nx, ny, nz] = sticker.normal;
       let face: Face | null = null;

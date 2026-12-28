@@ -23,6 +23,7 @@ import { hasActiveStudioTool } from '../ui/toolsPopover';
 import { formatMoveCountLabel, renderHistoryListMarkup } from '../ui/historyPanel';
 import { buildScrambleShareUrl } from '../ui/scrambleBanner';
 import { buildDrillBannerViewModel } from '../ui/drillBanner';
+import { simulateScrambleCube, extractAnySizeFaceNet, renderScrambleNetSvg } from '../cube/scramblePreview';
 import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
@@ -898,6 +899,24 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(vm.visible).toBe(true);
     expect(vm.info).toContain('2/7 steps');
     expect(vm.revealButtonText).toBe('Reveal');
+  });
+
+  it('simulates and renders 2D unfolded color-net SVG scramble previews for 2x2, 3x3, and 4x4', () => {
+    for (const [size, scr, expectedRects] of [
+      [2, "R U R' F2", 24],
+      [3, "R U R' U' F2 D'", 54],
+      [4, "Rw U2 2R' Fw2 D", 96],
+    ] as const) {
+      const state = simulateScrambleCube(scr, size);
+      expect(state.isSolved()).toBe(false);
+      const net = extractAnySizeFaceNet(state);
+      expect(net.U.length).toBe(size * size);
+      expect(net.F.length).toBe(size * size);
+      const svg = renderScrambleNetSvg(scr, size, 'stickerless');
+      expect(svg).toContain('scramble-preview-svg');
+      expect((svg.match(/<rect /g) ?? []).length).toBe(expectedRects);
+      expect(svg).toContain(COLOR_SCHEMES.stickerless.cubeFaces.F);
+    }
   });
 });
 
