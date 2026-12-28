@@ -2,6 +2,21 @@
 
 All notable changes to **EiCube** are documented in this file.
 
+## [1.4.0] - 2026-12-28
+
+### Added
+- **Live 2D Color-Net Scramble Preview** (`src/cube/scramblePreview.ts`): Unfolded 6-face SVG net preview for `2x2`, `3x3`, and `4x4` scrambles inside the studio scramble banner, dynamically matching the active color scheme.
+- **White Cross & F2L Lookahead Trainer** (`src/cube/crossTrainer.ts`, `src/ui/drillModal.ts`): 1–8 move White Cross generator with live mid-solve cross completion detection, optimal-vs-actual move efficiency scoring, 1-click Next Cross retry, and 12 curated core F2L pair insertion drills.
+- **Algorithm Lab Sandbox (`Alg Lab`)** (`src/cube/algMetrics.ts`, `src/ui/algLabModal.ts`, `src/ui/algFavorites.ts`): Live HTM / QTM / STM move counters, Rubik's group cycle-order calculator, L/R Mirror, Invert, Simplify cancellation, Run on 3D Cube, Setup Inverse, and persistent saved favorites synced with JSON Backup.
+- **Session Analytics Overhaul** (`src/ui/sessionStats.ts`): Rolling Best Ao5 / Best Ao12 KPI badges, inline SVG time-distribution histogram bar chart, solve search/filter bar, per-solve note tags with RFC-4180 CSV export, and PB Single / Best Ao5 milestone highlights.
+- **Eco Low-End Performance Mode & A11y** (`src/ui/ecoMode.ts`, `src/ui/announcer.ts`): Persistent Eco toggle in Settings capping WebGL DPR to `1.0` and pausing `MatrixBackdrop`, `Alt+S` / `Alt+R` / `Alt+Z` / `?` studio hotkeys, visually-hidden `aria-live="polite"` announcer, and `:focus-visible` keyboard rings.
+
+### Changed & Fixed
+- Extracted `historyPanel.ts`, `scrambleBanner.ts`, `drillBanner.ts`, and `src/styles/moves.css` (isolated to `moves.html`).
+- Replaced private `scene['renderer']` bracket escapes with typed `getCanvasElement()` on `RubiksCubeScene` and `PyraminxScene`.
+- Fixed Replay turn speed not restoring user slider speed on `ReplayController.close()`, and guarded rapid duplicate scramble clicks while animations run.
+- Hardened `algLabModal.ts` HTML escaping and `algFavorites.ts` JSON schema validation after `pstack` code review.
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
