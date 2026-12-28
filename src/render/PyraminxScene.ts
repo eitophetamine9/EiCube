@@ -3,6 +3,7 @@ import { SphereArcballControls } from './SphereArcballControls';
 import { PyraminxState, PyraColor, generatePyraminxScramble } from '../cube/pyraminxState';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { soundEngine } from '../audio/soundEngine';
+import { getTargetPixelRatio } from '../ui/ecoMode';
 
 // Regular tetrahedron dimensions
 const S = 2.4;
@@ -923,6 +924,12 @@ export class PyraminxScene {
 
   public getCanvasElement(): HTMLCanvasElement {
     return this.renderer.domElement;
+  }
+
+  public setEcoMode(enabled: boolean): void {
+    this.renderer.setPixelRatio(getTargetPixelRatio(enabled, window.devicePixelRatio || 1));
+    this.handleResize();
+    this.needsRender = true;
   }
 
   dispose(): void {

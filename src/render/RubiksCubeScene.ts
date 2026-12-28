@@ -6,6 +6,7 @@ import { Axis, CameraVectors, COLOR_SCHEMES, ColorSchemeId, Face, FaceOrientatio
 import { resolveCameraFaces } from '../cube/cameraResolver';
 import { resolveTurn } from '../cube/moves';
 import { soundEngine } from '../audio/soundEngine';
+import { getTargetPixelRatio } from '../ui/ecoMode';
 
 interface CubieMeshItem {
   id: string;
@@ -910,5 +911,11 @@ export class RubiksCubeScene {
 
   public getCanvasElement(): HTMLCanvasElement {
     return this.renderer.domElement;
+  }
+
+  public setEcoMode(enabled: boolean): void {
+    this.renderer.setPixelRatio(getTargetPixelRatio(enabled, window.devicePixelRatio || 1));
+    this.handleResize();
+    this.needsRender = true;
   }
 }
