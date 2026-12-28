@@ -11,6 +11,7 @@ import { parseAlgorithm } from './cube/notation';
 import { parseReplayQueryParams } from './cube/reconstruction';
 import { toast } from './ui/toast';
 import { initThemeControls } from './ui/theme';
+import { getStoredEcoMode } from './ui/ecoMode';
 import { MatrixBackdrop } from './ui/matrixBackdrop';
 import { LandingPageManager } from './ui/landing';
 import type { HelpCubeManager } from './ui/helpCube';
@@ -118,6 +119,14 @@ document.addEventListener('DOMContentLoaded', () => {
   );
   cubeScene.setRotateSpeed(settings.getCameraSensitivity());
   cubeScene.setColorScheme(settings.getColorScheme());
+  if (getStoredEcoMode()) {
+    cubeScene.setEcoMode(true);
+  }
+  window.addEventListener('eicube-ecochange', (e) => {
+    const enabled = Boolean((e as CustomEvent<{ eco?: boolean }>).detail?.eco);
+    cubeScene.setEcoMode(enabled);
+    pyraScene?.setEcoMode(enabled);
+  });
 
   // 4. Controls UI
   controls = new ControlsManager(controlsMount, cubeScene, settings, {
