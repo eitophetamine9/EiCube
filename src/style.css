@@ -3981,3 +3981,25 @@
     box-shadow: 0 0 0 12px rgba(34, 197, 94, 0);
   }
 }
+
+/* v1.4.0 Accessibility: Screen-reader live region & crisp keyboard focus rings */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.btn-icon-subtle:focus-visible,
+.btn-sidebar-move:focus-visible,
+.btn-quick-pen:focus-visible,
+.btn-tag-mini:focus-visible,
+.replay-move-chip:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: 2px;
+}
