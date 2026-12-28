@@ -1,3 +1,5 @@
+import { announcer } from './announcer';
+
 export class ToastManager {
   private container: HTMLElement | null = null;
 
@@ -15,6 +17,7 @@ export class ToastManager {
   }
 
   show(message: string, durationMs: number = 2400): void {
+    announcer.announce(message);
     if (typeof document === 'undefined' || !this.container) return;
 
     const toast = document.createElement('div');

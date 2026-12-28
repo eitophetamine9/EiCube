@@ -4,6 +4,7 @@ import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 import { attachModalFocusTrap } from './toolsPopover';
 import { createEiCubeBackup, restoreEiCubeBackup, validateEiCubeBackup } from './backup';
+import { getStoredEcoMode, setStoredEcoMode } from './ecoMode';
 
 export interface KeybindMap {
   [action: string]: string; // action e.g. 'U', 'U\'', 'D', 'D\'', 'L', 'L\'', 'R', 'R\'', 'F', 'F\'', 'B', 'B\'', 'M', 'E', 'S', etc.
@@ -476,6 +477,16 @@ export class SettingsManager {
 
             <div class="settings-sensitivity-row">
               <div class="sensitivity-info">
+                <span class="keybind-label">Eco Low-End Performance Mode</span>
+                <span class="keybind-desc">Cap 3D WebGL resolution to 1× DPR and pause background matrix animation for older laptops &amp; phones</span>
+              </div>
+              <div class="sensitivity-slider-group">
+                <button type="button" id="btn-toggle-eco-mode" class="btn btn-sm ${getStoredEcoMode() ? 'btn-primary' : 'btn-secondary'}" aria-pressed="${getStoredEcoMode()}">${getStoredEcoMode() ? 'Eco On' : 'Eco Off'}</button>
+              </div>
+            </div>
+
+            <div class="settings-sensitivity-row">
+              <div class="sensitivity-info">
                 <span class="keybind-label">Data Backup &amp; Restore</span>
                 <span class="keybind-desc">Export or restore your solve history, drill mastery, keybinds, and preferences as JSON</span>
               </div>
@@ -525,6 +536,17 @@ export class SettingsManager {
     modal.querySelector('#btn-reset-keybinds')?.addEventListener('click', () => this.resetToDefaults());
     modal.querySelector('#preset-default')?.addEventListener('click', () => this.applyPreset('default'));
     modal.querySelector('#preset-twohand')?.addEventListener('click', () => this.applyPreset('twohand'));
+
+    const ecoBtn = modal.querySelector<HTMLButtonElement>('#btn-toggle-eco-mode');
+    ecoBtn?.addEventListener('click', () => {
+      const next = !getStoredEcoMode();
+      setStoredEcoMode(next);
+      ecoBtn.textContent = next ? 'Eco On' : 'Eco Off';
+      ecoBtn.setAttribute('aria-pressed', String(next));
+      ecoBtn.classList.toggle('btn-primary', next);
+      ecoBtn.classList.toggle('btn-secondary', !next);
+      toast.show(next ? 'Eco Low-End Mode enabled (1× DPR, static backdrop).' : 'Eco Low-End Mode disabled.');
+    });
 
     modal.querySelector('#btn-backup-export')?.addEventListener('click', () => {
       const payload = createEiCubeBackup();

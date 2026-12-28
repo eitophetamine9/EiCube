@@ -27,6 +27,8 @@ import { simulateScrambleCube, extractAnySizeFaceNet, renderScrambleNetSvg } fro
 import { CORE_F2L_CASES, generateCrossChallenge, isWhiteCrossSolved, scoreCrossEfficiency } from '../cube/crossTrainer';
 import { computeAlgMetrics, mirrorAlgorithm, simplifyAlgorithm, computeAlgorithmOrder } from '../cube/algMetrics';
 import { addAlgFavorite, removeAlgFavorite } from '../ui/algFavorites';
+import { getStoredEcoMode, setStoredEcoMode, getTargetPixelRatio } from '../ui/ecoMode';
+import { announcer } from '../ui/announcer';
 import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
@@ -996,6 +998,24 @@ describe("Rubik's Cube Pure Logic", () => {
     const csv = exportSessionCsv(recs);
     expect(csv).toContain(',note,scramble');
     expect(csv).toContain('"Great cross, PLL skip"');
+  });
+
+  it('persists Eco Low-End Performance Mode, caps DPR to 1.0, and guards live announcer in headless env', () => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    expect(getStoredEcoMode(mockStorage)).toBe(false);
+    setStoredEcoMode(true, mockStorage);
+    expect(getStoredEcoMode(mockStorage)).toBe(true);
+    expect(getTargetPixelRatio(true, 3)).toBe(1);
+    expect(getTargetPixelRatio(false, 3)).toBe(2);
+    expect(getTargetPixelRatio(false, 1.5)).toBe(1.5);
+
+    expect(() => announcer.announce('Puzzle solved in 12.34s')).not.toThrow();
   });
 });
 

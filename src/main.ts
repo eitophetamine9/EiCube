@@ -11,6 +11,7 @@ import { parseAlgorithm } from './cube/notation';
 import { parseReplayQueryParams } from './cube/reconstruction';
 import { toast } from './ui/toast';
 import { initThemeControls } from './ui/theme';
+import { getStoredEcoMode } from './ui/ecoMode';
 import { MatrixBackdrop } from './ui/matrixBackdrop';
 import { LandingPageManager } from './ui/landing';
 import type { HelpCubeManager } from './ui/helpCube';
@@ -118,6 +119,14 @@ document.addEventListener('DOMContentLoaded', () => {
   );
   cubeScene.setRotateSpeed(settings.getCameraSensitivity());
   cubeScene.setColorScheme(settings.getColorScheme());
+  if (getStoredEcoMode()) {
+    cubeScene.setEcoMode(true);
+  }
+  window.addEventListener('eicube-ecochange', (e) => {
+    const enabled = Boolean((e as CustomEvent<{ eco?: boolean }>).detail?.eco);
+    cubeScene.setEcoMode(enabled);
+    pyraScene?.setEcoMode(enabled);
+  });
 
   // 4. Controls UI
   controls = new ControlsManager(controlsMount, cubeScene, settings, {
@@ -386,6 +395,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Only handle keyboard shortcuts if on Puzzle Trainer tab
     if (tabManager.getActiveTab() !== 'cube') return;
+
+    // Studio utility hotkeys: Alt+S (Scramble), Alt+R (Reset), Alt+Z (Undo), ? (Quick Reference)
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.code === 'KeyS') {
+        e.preventDefault();
+        controls.handleScramble();
+        return;
+      }
+      if (e.code === 'KeyR') {
+        e.preventDefault();
+        controls.handleReset();
+        return;
+      }
+      if (e.code === 'KeyZ') {
+        e.preventDefault();
+        controls.handleUndo();
+        return;
+      }
+    }
+    if (e.key === '?' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      tipsModal.open();
+      return;
+    }
 
     // Check bound keys
     const keybinds = settings.getKeybinds();
