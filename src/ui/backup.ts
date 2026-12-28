@@ -8,6 +8,7 @@ export const BACKUP_STORAGE_KEYS = [
   'eicube_solve_history_v1',
   'eicube_active_session_v1',
   'eicube_drill_mastery_v1',
+  'eicube_alg_favorites_v1',
   'eicube_daily_challenge_v1',
   'eicube_keybinds_v2',
   'eicube_color_scheme_v1',

@@ -7,6 +7,8 @@ import { toast } from './toast';
 import { SessionStatsManager, SolveMoveLog, SolvePenalty, SolveRecord, formatSolveTime } from './sessionStats';
 import { DrillCaseSelection, DrillModal } from './drillModal';
 import { ReplayController } from './replayModal';
+import { AlgLabModal } from './algLabModal';
+import { invertAlgorithm } from '../cube/notation';
 import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
@@ -29,6 +31,7 @@ export class ControlsManager {
   private settings: SettingsManager;
   private statsManager: SessionStatsManager;
   private drillModal: DrillModal;
+  private algLabModal: AlgLabModal;
   private replayController: ReplayController;
   private isReplaying: boolean = false;
   private userTurnSpeedMs: number = 200;
@@ -129,12 +132,38 @@ export class ControlsManager {
       }
     );
 
+    this.algLabModal = new AlgLabModal({
+      onRunAlgorithm: (notation) => {
+        if (this.activePuzzle === 'pyraminx') {
+          this.setTrainerPuzzle('3x3');
+        }
+        const moves = parseAlgorithm(notation);
+        if (moves.length > 0) {
+          this.scene.executeAlgorithm(moves, false, false);
+          toast.show(`Executed: ${notation}`);
+        }
+      },
+      onSetupInverse: (notation) => {
+        if (this.activePuzzle === 'pyraminx') {
+          this.setTrainerPuzzle('3x3');
+        }
+        const inv = invertAlgorithm(notation);
+        this.applyCustomScramble(inv);
+        toast.show('Applied inverse setup — practice executing your algorithm!');
+      },
+    });
+
     this.render();
     this.setupSpacebarTimer();
   }
 
   public isAnyModalOpen(): boolean {
-    return this.statsManager.isOpen() || this.drillModal.isOpen() || this.replayController.isOpen();
+    return (
+      this.statsManager.isOpen() ||
+      this.drillModal.isOpen() ||
+      this.algLabModal.isOpen() ||
+      this.replayController.isOpen()
+    );
   }
 
   public openReplay(record: SolveRecord): void {
@@ -359,6 +388,9 @@ export class ControlsManager {
               </button>
               <button id="btn-replay-last" class="btn btn-sm btn-secondary" title="Watch 3D Replay of your most recent solve">
                 Replay Last Solve
+              </button>
+              <button id="btn-open-alg-lab" class="btn btn-sm btn-secondary" title="Test custom algorithms with HTM/QTM/STM metrics, Mirror, Invert & Cycle Order">
+                Alg Lab Sandbox
               </button>
             </div>
             <div class="tools-custom-scramble-row">
@@ -1238,6 +1270,11 @@ export class ControlsManager {
       this.openReplay(latest);
     });
 
+    this.container.querySelector('#btn-open-alg-lab')?.addEventListener('click', () => {
+      setToolsOpen(false);
+      this.algLabModal.open(this.moveHistory.length > 0 ? this.moveHistory.join(' ') : undefined);
+    });
+
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
       const shareUrl = buildScrambleShareUrl(
         `${window.location.origin}${window.location.pathname}`,
@@ -1299,6 +1336,11 @@ export class ControlsManager {
       }
       setToolsOpen(false);
       this.openReplay(latest);
+    });
+
+    this.container.querySelector('#btn-open-alg-lab')?.addEventListener('click', () => {
+      setToolsOpen(false);
+      this.algLabModal.open(this.moveHistory.length > 0 ? this.moveHistory.join(' ') : undefined);
     });
 
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
