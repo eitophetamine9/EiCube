@@ -518,7 +518,7 @@ describe("Rubik's Cube Pure Logic", () => {
       'hollow',
       'bearing',
     ]);
-    expect(APP_VERSION).toBe('v1.3.0');
+    expect(APP_VERSION).toBe('v1.4.0');
     expect(clampVolume(-0.25)).toBe(0);
     expect(clampVolume(1.75)).toBe(1);
     expect(clampVolume(0.42)).toBe(0.42);

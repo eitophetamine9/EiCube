@@ -1,4 +1,6 @@
 import { parseAlgorithm } from './notation';
+import { CubeState } from './CubeState';
+import { resolveTurn } from './moves';
 
 export interface AlgMoveMetrics {
   /** Half-Turn Metric: outer & wide turns = 1 (even 180°), slice turns M/E/S = 2, rotations = 0 */
@@ -28,12 +30,12 @@ export function computeAlgMetrics(notation: string): AlgMoveMetrics {
     const isDouble = token.endsWith('2');
     const base = token.replace(/['2]$/, '');
 
-    if (ROTATION_BASES.has(base)) {
+    if (ROTATION_BASES.has(base.toLowerCase())) {
       rotations += 1;
       continue;
     }
 
-    if (SLICE_BASES.has(base)) {
+    if (SLICE_BASES.has(base.toUpperCase())) {
       stm += 1;
       htm += 2;
       qtm += isDouble ? 4 : 2;
@@ -136,9 +138,6 @@ export function simplifyAlgorithm(notation: string): string {
     .filter(Boolean)
     .join(' ');
 }
-
-import { CubeState } from './CubeState';
-import { resolveTurn } from './moves';
 
 /**
  * Computes the cycle order (number of repetitions to return to solved) on a 2x2 or 3x3 cube.

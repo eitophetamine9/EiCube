@@ -13,7 +13,17 @@ export function loadAlgFavorites(): FavoriteAlgorithm[] {
     const raw = localStorage.getItem(ALG_FAVORITES_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed as FavoriteAlgorithm[];
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (item): item is FavoriteAlgorithm =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            typeof item.name === 'string' &&
+            typeof item.notation === 'string' &&
+            typeof item.createdAt === 'number'
+        );
+      }
     }
   } catch {
     // Ignore storage read errors
