@@ -1017,5 +1017,17 @@ describe("Rubik's Cube Pure Logic", () => {
 
     expect(() => announcer.announce('Puzzle solved in 12.34s')).not.toThrow();
   });
+
+  it('integrates Cross Trainer scrambles with 2D Scramble Preview and Alg Lab inverse/simplify', () => {
+    const cross = generateCrossChallenge(5);
+    const svg = renderScrambleNetSvg(cross.scramble, 3, 'classic');
+    expect((svg.match(/<rect /g) ?? []).length).toBe(54);
+
+    const roundTrip = `${cross.scramble} ${cross.optimalSolution.join(' ')}`;
+    expect(simplifyAlgorithm(roundTrip)).toBe('');
+
+    const mirrored = mirrorAlgorithm(cross.scramble);
+    expect(computeAlgMetrics(mirrored).htm).toBe(computeAlgMetrics(cross.scramble).htm);
+  });
 });
 
