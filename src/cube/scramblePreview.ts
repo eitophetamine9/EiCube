@@ -1,6 +1,7 @@
 import { CubeState } from './CubeState';
 import { parseAlgorithm } from './notation';
 import { resolveTurn } from './moves';
+import { COLOR_SCHEMES, ColorSchemeId, Face, FACE_NORMALS } from './types';
 
 export type PreviewCubeSize = 2 | 3 | 4;
 
@@ -18,8 +19,6 @@ export function simulateScrambleCube(scramble: string, size: PreviewCubeSize): C
   }
   return state;
 }
-
-import { Face, FACE_NORMALS } from './types';
 
 export type NxNFaceNet = Record<Face, Face[]>;
 
@@ -81,8 +80,6 @@ export function extractAnySizeFaceNet(state: CubeState): NxNFaceNet {
 
   return net;
 }
-
-import { COLOR_SCHEMES, ColorSchemeId } from './types';
 
 const FACE_GRID_POS: Record<Face, [number, number]> = {
   U: [1, 0],

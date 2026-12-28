@@ -254,7 +254,7 @@ The onboarding tutorial (`TutorialOverlay`) guides new users through website nav
 
 ## 6. Testing & Quality Assurance
 
-EiCube includes an automated Vitest unit test suite with 26 tests (`src/tests/cube.test.ts`):
+EiCube includes an automated Vitest unit test suite with 39 tests (`src/tests/cube.test.ts`):
 
 1. **Move Identity Inverses**: Verifies that applying $X$ followed by $X'$ returns the cube to an identity state ($X \cdot X' = I$).
 2. **Cycle Periodicity**: Verifies that repeating any face turn 4 times leaves the state unchanged ($X^4 = I$).
@@ -264,8 +264,14 @@ EiCube includes an automated Vitest unit test suite with 26 tests (`src/tests/cu
 6. **Notation Parser**: Verifies parsing of single moves, prime modifiers (`'`), double turns (`2`), and algorithm repetitions (`(R U R' U') x2`).
 7. **Data Schema Integrity**: Validates video IDs, start timestamps, and algorithm strings in content dictionaries.
 8. **Full-Sphere X / Y / Z Arcball Kinematics (`SphereArcballControls`)**: Validates pitch (`X`), yaw (`Y`), and perimeter roll (`Z`) quaternion outputs with zero NaN singularities.
-9. **WCA Ao5/Ao12 Statistics, Color Schemes & Drill Inversion**: Validates trimmed average math with `+2`/`DNF` handling, complete palette coverage across `classic`, `stickerless`, `primary`, `pastel`, and `carbon`, and exact drill setup/solution round-trips.
-10. **Physical 3x3 & 2x2 Net Reconstruction, Parity Validation, CIE Lab Classification & Solvers**: Validates bidirectional 54-sticker (3x3) and 24-sticker (2x2) `CubeState` net extraction/reconstruction, edge-flip and corner-twist parity diagnostics, solving 40 randomized 3x3 scrambles and 20 randomized 2x2 scrambles, center-calibrated RGB classification, custom scramble parsing, session CSV/JSON export, and `getMoveGifMeta` resolution.
+9. **WCA Ao5/Ao12/Ao50 Statistics, Best Averages, Histograms & Daily Scrambles**: Validates trimmed average math with `+2`/`DNF` handling, rolling Best Ao5/Ao12, time-distribution buckets, deterministic date-seeded Daily Scrambles, and RFC-4180 CSV note escaping.
+10. **Physical 3x3 & 2x2 Net Reconstruction, Parity Validation, CIE Lab Classification & Solvers**: Validates bidirectional 54-sticker (3x3) and 24-sticker (2x2) `CubeState` net extraction/reconstruction, edge-flip and corner-twist parity diagnostics, solving 40 randomized 3x3 scrambles and 20 randomized 2x2 scrambles, center-calibrated RGB classification, and `getMoveGifMeta` resolution.
+11. **v1.4.0 Studio Modules**: Validates 2D unfolded scramble SVG rendering (`scramblePreview.ts`), 1–8 move White Cross challenges & 12 core F2L pair setups (`crossTrainer.ts`), HTM/QTM/STM metrics, L/R mirror, simplification, and Rubik's group cycle order (`algMetrics.ts`), spaced-repetition drill mastery (`drillMastery.ts`), Eco Low-End DPR capping (`ecoMode.ts`), live ARIA announcer (`announcer.ts`), and portable JSON backup round-trips (`backup.ts`).
+
+### v1.4.0 Modular Architecture Additions
+- **Pure Cube Logic**: `src/cube/scramblePreview.ts`, `src/cube/crossTrainer.ts`, `src/cube/algMetrics.ts`, `src/cube/reconstruction.ts`.
+- **Decomposed Studio UI**: `src/ui/historyPanel.ts`, `src/ui/scrambleBanner.ts`, `src/ui/drillBanner.ts`, `src/ui/movePad.ts`, `src/ui/toolsPopover.ts`, `src/ui/timerController.ts`, `src/ui/algLabModal.ts`, `src/ui/algFavorites.ts`, `src/ui/replayModal.ts`, `src/ui/ecoMode.ts`, `src/ui/announcer.ts`.
+- **Modular CSS Partials**: `src/styles/tokens.css`, `src/styles/layout.css`, `src/styles/landing.css`, `src/styles/assist.css` (lazy-loaded), and `src/styles/moves.css` (`moves.html`-only).
 
 Execute the test suite:
 

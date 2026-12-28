@@ -20,6 +20,9 @@ export interface AlgLabCallbacks {
   onSetupInverse: (notation: string) => void;
 }
 
+const escHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
 export class AlgLabModal {
   private modalEl: HTMLElement | null = null;
   private previouslyFocusedEl: HTMLElement | null = null;
@@ -108,9 +111,9 @@ export class AlgLabModal {
 
   private renderMetricsStrip(container: HTMLElement): void {
     const metrics = computeAlgMetrics(this.currentAlg);
-    const parsed = parseCustomScramble(this.currentAlg, '4x4');
+    const parsed3x3 = parseCustomScramble(this.currentAlg, '3x3');
     const order =
-      parsed.valid && metrics.tokenCount > 0 && metrics.tokenCount <= 40
+      parsed3x3.valid && metrics.tokenCount > 0 && metrics.tokenCount <= 40
         ? computeAlgorithmOrder(this.currentAlg, 3)
         : 0;
 
@@ -131,7 +134,7 @@ export class AlgLabModal {
     body.innerHTML = `
       <div class="alg-lab-editor">
         <label class="alg-lab-label" for="alg-lab-input">Algorithm Notation</label>
-        <textarea id="alg-lab-input" class="alg-lab-textarea" rows="2" placeholder="e.g. R U R' U' R' F R2 U' R' U' R U R' F'">${this.currentAlg}</textarea>
+        <textarea id="alg-lab-input" class="alg-lab-textarea" rows="2" placeholder="e.g. R U R' U' R' F R2 U' R' U' R U R' F'">${escHtml(this.currentAlg)}</textarea>
         <div id="alg-lab-metrics" class="alg-lab-metrics-row"></div>
 
         <div class="alg-lab-transforms">
@@ -163,12 +166,12 @@ export class AlgLabModal {
                     (f) => `
                   <div class="alg-fav-item">
                     <div class="alg-fav-info">
-                      <strong>${f.name}</strong>
-                      <code>${f.notation}</code>
+                      <strong>${escHtml(f.name)}</strong>
+                      <code>${escHtml(f.notation)}</code>
                     </div>
                     <div class="alg-fav-actions">
-                      <button type="button" class="btn btn-xs btn-secondary" data-fav-load="${f.id}">Load</button>
-                      <button type="button" class="btn btn-xs btn-secondary" data-fav-del="${f.id}" aria-label="Delete ${f.name}">Del</button>
+                      <button type="button" class="btn btn-xs btn-secondary" data-fav-load="${escHtml(f.id)}">Load</button>
+                      <button type="button" class="btn btn-xs btn-secondary" data-fav-del="${escHtml(f.id)}" aria-label="Delete ${escHtml(f.name)}">Del</button>
                     </div>
                   </div>
                 `

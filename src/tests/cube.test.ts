@@ -518,7 +518,7 @@ describe("Rubik's Cube Pure Logic", () => {
       'hollow',
       'bearing',
     ]);
-    expect(APP_VERSION).toBe('v1.3.0');
+    expect(APP_VERSION).toBe('v1.4.0');
     expect(clampVolume(-0.25)).toBe(0);
     expect(clampVolume(1.75)).toBe(1);
     expect(clampVolume(0.42)).toBe(0.42);
@@ -1016,6 +1016,33 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(getTargetPixelRatio(false, 1.5)).toBe(1.5);
 
     expect(() => announcer.announce('Puzzle solved in 12.34s')).not.toThrow();
+  });
+
+  it('integrates Cross Trainer scrambles with 2D Scramble Preview and Alg Lab inverse/simplify', () => {
+    const cross = generateCrossChallenge(5);
+    const svg = renderScrambleNetSvg(cross.scramble, 3, 'classic');
+    expect((svg.match(/<rect /g) ?? []).length).toBe(54);
+
+    const roundTrip = `${cross.scramble} ${cross.optimalSolution.join(' ')}`;
+    expect(simplifyAlgorithm(roundTrip)).toBe('');
+
+    const mirrored = mirrorAlgorithm(cross.scramble);
+    expect(computeAlgMetrics(mirrored).htm).toBe(computeAlgMetrics(cross.scramble).htm);
+  });
+
+  it('round-trips v1.4.0 alg favorites and Eco Mode through portable JSON backup', () => {
+    const src = new Map<string, string>([
+      ['eicube_eco_mode_v1', 'true'],
+      ['eicube_alg_favorites_v1', JSON.stringify([{ id: 'f1', name: 'Sune', notation: "R U R' U R U2 R'", createdAt: 1 }])],
+    ]);
+    const backup = createEiCubeBackup({ getItem: (k) => src.get(k) ?? null });
+    const parsed = validateEiCubeBackup(JSON.stringify(backup));
+    expect(parsed.valid).toBe(true);
+    const dest = new Map<string, string>();
+    const count = restoreEiCubeBackup(parsed.payload!, { setItem: (k, v) => { dest.set(k, v); } });
+    expect(count).toBe(2);
+    expect(dest.get('eicube_eco_mode_v1')).toBe('true');
+    expect(dest.get('eicube_alg_favorites_v1')).toContain('Sune');
   });
 });
 
