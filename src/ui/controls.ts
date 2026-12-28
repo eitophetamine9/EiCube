@@ -13,6 +13,7 @@ import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/sou
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
 import { formatMoveCountLabel, renderHistoryListMarkup } from './historyPanel';
 import { buildScrambleShareUrl, updateScrambleBannerDom } from './scrambleBanner';
+import { buildDrillBannerViewModel } from './drillBanner';
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
@@ -1877,22 +1878,13 @@ export class ControlsManager {
     const revealBtn = this.container.querySelector<HTMLButtonElement>('#btn-drill-hint');
     if (!banner || !label || !info) return;
 
-    if (!this.activeDrill) {
-      banner.style.display = 'none';
-      return;
-    }
+    const vm = buildDrillBannerViewModel(this.activeDrill, this.drillStepIndex, this.drillHintRevealed);
+    banner.style.display = vm.visible ? 'flex' : 'none';
+    if (!vm.visible) return;
 
-    banner.style.display = 'flex';
-    label.textContent = `Drill (${this.activeDrill.item.category}): ${this.activeDrill.item.name}`;
-    const total = this.activeDrill.solutionMoves.length;
-    const progress = `${Math.min(this.drillStepIndex, total)}/${total} steps`;
-    info.textContent = this.drillHintRevealed
-      ? `${this.activeDrill.item.notation} • ${progress}`
-      : `${this.activeDrill.item.recognition || 'Recognize & solve'} • ${progress}`;
-
-    if (revealBtn) {
-      revealBtn.textContent = this.drillHintRevealed ? 'Hide Alg' : 'Reveal';
-    }
+    label.textContent = vm.label;
+    info.textContent = vm.info;
+    if (revealBtn) revealBtn.textContent = vm.revealButtonText;
   }
 
   private refreshHintBanner(): void {
