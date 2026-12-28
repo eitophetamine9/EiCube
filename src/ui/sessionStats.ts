@@ -562,10 +562,12 @@ export class SessionStatsManager {
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Current Ao5</span>
           <strong class="stats-kpi-val">${summary.ao5 !== null ? formatSolveTime(summary.ao5) : '--'}</strong>
+          ${summary.bestAo5 !== null ? `<span class="stats-kpi-sub">Best ${formatSolveTime(summary.bestAo5)}</span>` : ''}
         </div>
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Current Ao12</span>
           <strong class="stats-kpi-val">${summary.ao12 !== null ? formatSolveTime(summary.ao12) : '--'}</strong>
+          ${summary.bestAo12 !== null ? `<span class="stats-kpi-sub">Best ${formatSolveTime(summary.bestAo12)}</span>` : ''}
         </div>
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Current Ao50</span>
