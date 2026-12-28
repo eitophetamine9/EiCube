@@ -81,3 +81,57 @@ export function extractAnySizeFaceNet(state: CubeState): NxNFaceNet {
 
   return net;
 }
+
+import { COLOR_SCHEMES, ColorSchemeId } from './types';
+
+const FACE_GRID_POS: Record<Face, [number, number]> = {
+  U: [1, 0],
+  L: [0, 1],
+  F: [1, 1],
+  R: [2, 1],
+  B: [3, 1],
+  D: [1, 2],
+};
+
+/**
+ * Renders a crisp, theme-aware 2D unfolded 6-face SVG net for a scrambled 2x2, 3x3, or 4x4 cube.
+ */
+export function renderScrambleNetSvg(
+  scramble: string,
+  size: PreviewCubeSize,
+  schemeId: ColorSchemeId = 'classic'
+): string {
+  const state = simulateScrambleCube(scramble, size);
+  const net = extractAnySizeFaceNet(state);
+  const palette = COLOR_SCHEMES[schemeId]?.cubeFaces ?? COLOR_SCHEMES.classic.cubeFaces;
+
+  const facePx = 36;
+  const faceGap = 4;
+  const pad = 4;
+  const cellGap = 1.4;
+  const cellPx = (facePx - cellGap * (size - 1)) / size;
+  const totalW = pad * 2 + facePx * 4 + faceGap * 3;
+  const totalH = pad * 2 + facePx * 3 + faceGap * 2;
+
+  const rects: string[] = [];
+  for (const face of ['U', 'L', 'F', 'R', 'B', 'D'] as Face[]) {
+    const [gx, gy] = FACE_GRID_POS[face];
+    const ox = pad + gx * (facePx + faceGap);
+    const oy = pad + gy * (facePx + faceGap);
+    const cells = net[face];
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const stickerFace = cells[r * size + c];
+        const fill = palette[stickerFace] ?? '#ffffff';
+        const x = (ox + c * (cellPx + cellGap)).toFixed(1);
+        const y = (oy + r * (cellPx + cellGap)).toFixed(1);
+        const w = cellPx.toFixed(1);
+        rects.push(
+          `<rect x="${x}" y="${y}" width="${w}" height="${w}" rx="1.6" fill="${fill}" stroke="rgba(0,0,0,0.28)" stroke-width="0.6" />`
+        );
+      }
+    }
+  }
+
+  return `<svg class="scramble-preview-svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}" role="img" aria-label="2D ${size}x${size} scrambled cube net preview">${rects.join('')}</svg>`;
+}
