@@ -921,6 +921,10 @@ export class PyraminxScene {
     this.needsRender = true;
   }
 
+  public getCanvasElement(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
+
   dispose(): void {
     this.isDestroyed = true;
     if (this.rafId !== null) {

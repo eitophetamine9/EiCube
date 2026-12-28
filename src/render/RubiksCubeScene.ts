@@ -907,4 +907,8 @@ export class RubiksCubeScene {
 
     this.queue.enqueue(turn, false);
   }
+
+  public getCanvasElement(): HTMLCanvasElement {
+    return this.renderer.domElement;
+  }
 }
