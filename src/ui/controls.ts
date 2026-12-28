@@ -59,7 +59,7 @@ export class ControlsManager {
   private drillStepIndex: number = 0;
   private drillHintRevealed: boolean = false;
   private hintEnabled: boolean = false;
-  private blePopoverOpen: boolean = false;
+  private toolsPopoverOpen: boolean = false;
 
   constructor(
     container: HTMLElement,
@@ -170,7 +170,7 @@ export class ControlsManager {
   }
 
   openToolsPopover(): void {
-    this.blePopoverOpen = true;
+    this.toolsPopoverOpen = true;
     const popover = this.container.querySelector<HTMLElement>('#tools-popover');
     const trigger = this.container.querySelector<HTMLButtonElement>('#btn-tools-menu');
     if (popover) popover.style.display = 'flex';
@@ -305,7 +305,7 @@ export class ControlsManager {
               Undo
             </button>
 
-            <button id="btn-tools-menu" class="btn btn-sm btn-secondary btn-tools-toggle" aria-expanded="${this.blePopoverOpen}" aria-controls="tools-popover" title="Drills, Stats, WCA Timer, Sensitivity & Themes">
+            <button id="btn-tools-menu" class="btn btn-sm btn-secondary btn-tools-toggle" aria-expanded="${this.toolsPopoverOpen}" aria-controls="tools-popover" title="Drills, Stats, WCA Timer, Sensitivity & Themes">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="4" y1="21" x2="4" y2="14"></line>
                 <line x1="4" y1="10" x2="4" y2="3"></line>
@@ -324,7 +324,7 @@ export class ControlsManager {
         </div>
 
         <!-- Unified Organized Tools Drawer (Drills, Stats, WCA, Hints, Speed, Drag, WebBLE) -->
-        <div id="tools-popover" class="ble-popover tools-popover" role="region" aria-label="Trainer Tools" style="display: ${this.blePopoverOpen ? 'flex' : 'none'};">
+        <div id="tools-popover" class="ble-popover tools-popover" role="region" aria-label="Trainer Tools" style="display: ${this.toolsPopoverOpen ? 'flex' : 'none'};">
           <div class="tools-section">
             <div class="tools-section-heading">Training & Timing</div>
             <div class="tools-actions-grid">
@@ -1016,7 +1016,7 @@ export class ControlsManager {
 
     // Drill, Stats, WCA Inspect, Hint, and Tools Popover controls
     const setToolsOpen = (open: boolean) => {
-      this.blePopoverOpen = open;
+      this.toolsPopoverOpen = open;
       const pop = this.container.querySelector<HTMLElement>('#tools-popover');
       const btn = this.container.querySelector<HTMLButtonElement>('#btn-tools-menu');
       if (pop) pop.style.display = open ? 'flex' : 'none';
@@ -1028,7 +1028,7 @@ export class ControlsManager {
 
     this.container.querySelector('#btn-tools-menu')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      setToolsOpen(!this.blePopoverOpen);
+      setToolsOpen(!this.toolsPopoverOpen);
     });
 
     this.container.querySelector('#tools-popover')?.addEventListener('click', (e) => {
@@ -1036,7 +1036,7 @@ export class ControlsManager {
     });
 
     document.addEventListener('click', () => {
-      if (this.blePopoverOpen) {
+      if (this.toolsPopoverOpen) {
         setToolsOpen(false);
       }
     });
