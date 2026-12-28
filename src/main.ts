@@ -113,6 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pyraScene?.setColorScheme(scheme);
       landingPage?.setColorScheme(scheme);
       helpCube?.setColorScheme(scheme);
+      controls?.refreshColorSchemePreview();
     }
   );
   cubeScene.setRotateSpeed(settings.getCameraSensitivity());

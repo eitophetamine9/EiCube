@@ -3894,3 +3894,46 @@ body.moves-glossary-body {
   gap: 6px;
   margin-top: 6px;
 }
+
+/* v1.4.0 Live 2D Scramble Net Preview */
+.scramble-preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+  max-width: 240px;
+}
+
+.scramble-preview-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.scramble-preview-hint {
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.scramble-preview-svg {
+  width: 184px;
+  height: auto;
+  display: block;
+}
+
+#btn-toggle-scramble-preview.is-active {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.14);
+}
