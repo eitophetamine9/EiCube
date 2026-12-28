@@ -1528,6 +1528,10 @@ export class ControlsManager {
   }
 
   handleScramble(): void {
+    if (this.activePuzzle !== 'pyraminx' && this.scene.isBusy()) {
+      toast.show('Finish current animation before scrambling again.');
+      return;
+    }
     // Clear move history so scramble moves are never shown or recorded in user history
     this.isDailyChallengeActive = false;
     const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
