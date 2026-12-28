@@ -585,18 +585,44 @@ export class SessionStatsManager {
 
       ${(() => {
         const spark = buildSolveSparklinePoints(filtered, 360, 56);
-        if (!spark) return '';
-        return `
-          <div class="stats-sparkline-card" aria-label="Recent solve trend chart">
-            <div class="stats-sparkline-head">
-              <span>Solve Trend (last ${spark.count})</span>
-              <span>Fastest ${formatSolveTime(spark.minMs)} · Slowest ${formatSolveTime(spark.maxMs)}</span>
-            </div>
-            <svg class="stats-sparkline-svg" viewBox="0 0 360 56" preserveAspectRatio="none" aria-hidden="true">
-              <polyline fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${spark.points}" />
-            </svg>
-          </div>
-        `;
+        const hist = buildTimeHistogram(filtered, 5);
+        if (!spark && hist.length === 0) return '';
+        const sparkHtml = spark
+          ? `<div class="stats-sparkline-card" aria-label="Recent solve trend chart">
+              <div class="stats-sparkline-head">
+                <span>Solve Trend (last ${spark.count})</span>
+                <span>Fastest ${formatSolveTime(spark.minMs)} · Slowest ${formatSolveTime(spark.maxMs)}</span>
+              </div>
+              <svg class="stats-sparkline-svg" viewBox="0 0 360 56" preserveAspectRatio="none" aria-hidden="true">
+                <polyline fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${spark.points}" />
+              </svg>
+            </div>`
+          : '';
+        const histHtml =
+          hist.length > 0
+            ? `<div class="stats-sparkline-card" aria-label="Solve time distribution histogram">
+                <div class="stats-sparkline-head">
+                  <span>Time Distribution</span>
+                  <span>${hist.length} buckets</span>
+                </div>
+                <div class="stats-hist-bars">
+                  ${hist
+                    .map(
+                      (b) => `
+                    <div class="stats-hist-col" title="${b.label}–${(b.maxMs / 1000).toFixed(1)}s: ${b.count} solves">
+                      <span class="stats-hist-count">${b.count}</span>
+                      <div class="stats-hist-bar-track">
+                        <div class="stats-hist-bar-fill" style="height: ${Math.max(8, Math.round(b.ratio * 100))}%"></div>
+                      </div>
+                      <span class="stats-hist-label">${b.label}</span>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>`
+            : '';
+        return `<div class="stats-charts-grid">${sparkHtml}${histHtml}</div>`;
       })()}
 
       ${
