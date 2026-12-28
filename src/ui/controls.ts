@@ -26,6 +26,7 @@ export class ControlsManager {
   private drillModal: DrillModal;
   private replayController: ReplayController;
   private isReplaying: boolean = false;
+  private userTurnSpeedMs: number = 200;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMoveGroup: string = 'faces';
   private currentScramble: string = '';
@@ -107,6 +108,8 @@ export class ControlsManager {
       },
       onClose: () => {
         this.isReplaying = false;
+        this.scene.setSpeed(this.userTurnSpeedMs);
+        this.onSpeedChange?.(this.userTurnSpeedMs);
       },
     });
 
@@ -1298,6 +1301,7 @@ export class ControlsManager {
     const speedVal = this.container.querySelector<HTMLElement>('#speed-val');
     speedSlider?.addEventListener('input', (e) => {
       const val = parseInt((e.target as HTMLInputElement).value, 10);
+      this.userTurnSpeedMs = val;
       this.scene.setSpeed(val);
       this.onSpeedChange?.(val);
       if (speedVal) speedVal.textContent = `${val}ms`;
