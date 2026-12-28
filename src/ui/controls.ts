@@ -11,6 +11,9 @@ import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
+import { formatMoveCountLabel, renderHistoryListMarkup } from './historyPanel';
+import { buildScrambleShareUrl, updateScrambleBannerDom } from './scrambleBanner';
+import { buildDrillBannerViewModel } from './drillBanner';
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
@@ -26,6 +29,7 @@ export class ControlsManager {
   private drillModal: DrillModal;
   private replayController: ReplayController;
   private isReplaying: boolean = false;
+  private userTurnSpeedMs: number = 200;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMoveGroup: string = 'faces';
   private currentScramble: string = '';
@@ -58,7 +62,7 @@ export class ControlsManager {
   private drillStepIndex: number = 0;
   private drillHintRevealed: boolean = false;
   private hintEnabled: boolean = false;
-  private blePopoverOpen: boolean = false;
+  private toolsPopoverOpen: boolean = false;
 
   constructor(
     container: HTMLElement,
@@ -107,6 +111,8 @@ export class ControlsManager {
       },
       onClose: () => {
         this.isReplaying = false;
+        this.scene.setSpeed(this.userTurnSpeedMs);
+        this.onSpeedChange?.(this.userTurnSpeedMs);
       },
     });
 
@@ -167,7 +173,7 @@ export class ControlsManager {
   }
 
   openToolsPopover(): void {
-    this.blePopoverOpen = true;
+    this.toolsPopoverOpen = true;
     const popover = this.container.querySelector<HTMLElement>('#tools-popover');
     const trigger = this.container.querySelector<HTMLButtonElement>('#btn-tools-menu');
     if (popover) popover.style.display = 'flex';
@@ -302,7 +308,7 @@ export class ControlsManager {
               Undo
             </button>
 
-            <button id="btn-tools-menu" class="btn btn-sm btn-secondary btn-tools-toggle" aria-expanded="${this.blePopoverOpen}" aria-controls="tools-popover" title="Drills, Stats, WCA Timer, Sensitivity & Themes">
+            <button id="btn-tools-menu" class="btn btn-sm btn-secondary btn-tools-toggle" aria-expanded="${this.toolsPopoverOpen}" aria-controls="tools-popover" title="Drills, Stats, WCA Timer, Sensitivity & Themes">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="4" y1="21" x2="4" y2="14"></line>
                 <line x1="4" y1="10" x2="4" y2="3"></line>
@@ -321,7 +327,7 @@ export class ControlsManager {
         </div>
 
         <!-- Unified Organized Tools Drawer (Drills, Stats, WCA, Hints, Speed, Drag, WebBLE) -->
-        <div id="tools-popover" class="ble-popover tools-popover" role="region" aria-label="Trainer Tools" style="display: ${this.blePopoverOpen ? 'flex' : 'none'};">
+        <div id="tools-popover" class="ble-popover tools-popover" role="region" aria-label="Trainer Tools" style="display: ${this.toolsPopoverOpen ? 'flex' : 'none'};">
           <div class="tools-section">
             <div class="tools-section-heading">Training & Timing</div>
             <div class="tools-actions-grid">
@@ -1013,7 +1019,7 @@ export class ControlsManager {
 
     // Drill, Stats, WCA Inspect, Hint, and Tools Popover controls
     const setToolsOpen = (open: boolean) => {
-      this.blePopoverOpen = open;
+      this.toolsPopoverOpen = open;
       const pop = this.container.querySelector<HTMLElement>('#tools-popover');
       const btn = this.container.querySelector<HTMLButtonElement>('#btn-tools-menu');
       if (pop) pop.style.display = open ? 'flex' : 'none';
@@ -1025,7 +1031,7 @@ export class ControlsManager {
 
     this.container.querySelector('#btn-tools-menu')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      setToolsOpen(!this.blePopoverOpen);
+      setToolsOpen(!this.toolsPopoverOpen);
     });
 
     this.container.querySelector('#tools-popover')?.addEventListener('click', (e) => {
@@ -1033,7 +1039,7 @@ export class ControlsManager {
     });
 
     document.addEventListener('click', () => {
-      if (this.blePopoverOpen) {
+      if (this.toolsPopoverOpen) {
         setToolsOpen(false);
       }
     });
@@ -1211,14 +1217,12 @@ export class ControlsManager {
     });
 
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
-      const qs = new URLSearchParams();
-      qs.set('puzzle', this.activePuzzle);
-      if (this.currentScramble) {
-        qs.set('scramble', this.currentScramble);
-      } else if (this.moveHistory.length > 0) {
-        qs.set('alg', this.moveHistory.join(' '));
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
+      const shareUrl = buildScrambleShareUrl(
+        `${window.location.origin}${window.location.pathname}`,
+        this.activePuzzle,
+        this.currentScramble,
+        this.moveHistory
+      );
       try {
         await navigator.clipboard.writeText(shareUrl);
         toast.show('Copied shareable EiCube studio link!');
@@ -1272,14 +1276,12 @@ export class ControlsManager {
     });
 
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
-      const qs = new URLSearchParams();
-      qs.set('puzzle', this.activePuzzle);
-      if (this.currentScramble) {
-        qs.set('scramble', this.currentScramble);
-      } else if (this.moveHistory.length > 0) {
-        qs.set('alg', this.moveHistory.join(' '));
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
+      const shareUrl = buildScrambleShareUrl(
+        `${window.location.origin}${window.location.pathname}`,
+        this.activePuzzle,
+        this.currentScramble,
+        this.moveHistory
+      );
       try {
         await navigator.clipboard.writeText(shareUrl);
         toast.show('Copied shareable EiCube studio link!');
@@ -1298,6 +1300,7 @@ export class ControlsManager {
     const speedVal = this.container.querySelector<HTMLElement>('#speed-val');
     speedSlider?.addEventListener('input', (e) => {
       const val = parseInt((e.target as HTMLInputElement).value, 10);
+      this.userTurnSpeedMs = val;
       this.scene.setSpeed(val);
       this.onSpeedChange?.(val);
       if (speedVal) speedVal.textContent = `${val}ms`;
@@ -1525,6 +1528,10 @@ export class ControlsManager {
   }
 
   handleScramble(): void {
+    if (this.activePuzzle !== 'pyraminx' && this.scene.isBusy()) {
+      toast.show('Finish current animation before scrambling again.');
+      return;
+    }
     // Clear move history so scramble moves are never shown or recorded in user history
     this.isDailyChallengeActive = false;
     const labelEl = this.container.querySelector<HTMLElement>('.scramble-label');
@@ -1546,13 +1553,8 @@ export class ControlsManager {
       });
     }
 
-    const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
-    const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
     this.currentScramble = scramble;
-    if (banner && notation) {
-      notation.textContent = scramble;
-      banner.style.display = 'flex';
-    }
+    updateScrambleBannerDom(this.container, scramble, 'Scramble:');
 
     this.stopTimer();
     this.resetTimer();
@@ -1710,29 +1712,9 @@ export class ControlsManager {
     const total = this.moveHistory.length;
     if (count) count.textContent = String(total);
     if (mobileCount) mobileCount.textContent = String(total);
-    if (telemetryMoves) telemetryMoves.textContent = `${total} ${total === 1 ? 'move' : 'moves'}`;
+    if (telemetryMoves) telemetryMoves.textContent = formatMoveCountLabel(total);
 
-    if (this.moveHistory.length === 0) {
-      list.innerHTML = `
-        <div class="history-empty-vertical">
-          <span>No moves yet.</span>
-          <small>Click keys on the left or press keyboard keys.</small>
-        </div>
-      `;
-      return;
-    }
-
-    list.innerHTML = this.moveHistory
-      .map(
-        (m, idx) => `
-        <div class="history-row-item">
-          <span class="history-step-idx">#${idx + 1}</span>
-          <span class="history-move-chip ${m.includes("'") ? 'is-prime' : ''} ${m.includes('2') ? 'is-double' : ''}">${m}</span>
-        </div>
-      `
-      )
-      .join('');
-
+    list.innerHTML = renderHistoryListMarkup(this.moveHistory);
     list.scrollTop = list.scrollHeight;
   }
 
@@ -1900,22 +1882,13 @@ export class ControlsManager {
     const revealBtn = this.container.querySelector<HTMLButtonElement>('#btn-drill-hint');
     if (!banner || !label || !info) return;
 
-    if (!this.activeDrill) {
-      banner.style.display = 'none';
-      return;
-    }
+    const vm = buildDrillBannerViewModel(this.activeDrill, this.drillStepIndex, this.drillHintRevealed);
+    banner.style.display = vm.visible ? 'flex' : 'none';
+    if (!vm.visible) return;
 
-    banner.style.display = 'flex';
-    label.textContent = `Drill (${this.activeDrill.item.category}): ${this.activeDrill.item.name}`;
-    const total = this.activeDrill.solutionMoves.length;
-    const progress = `${Math.min(this.drillStepIndex, total)}/${total} steps`;
-    info.textContent = this.drillHintRevealed
-      ? `${this.activeDrill.item.notation} • ${progress}`
-      : `${this.activeDrill.item.recognition || 'Recognize & solve'} • ${progress}`;
-
-    if (revealBtn) {
-      revealBtn.textContent = this.drillHintRevealed ? 'Hide Alg' : 'Reveal';
-    }
+    label.textContent = vm.label;
+    info.textContent = vm.info;
+    if (revealBtn) revealBtn.textContent = vm.revealButtonText;
   }
 
   private refreshHintBanner(): void {
