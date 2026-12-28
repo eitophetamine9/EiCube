@@ -19,6 +19,7 @@ import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
 import { loadDrillMastery, recordDrillAttempt } from './drillMastery';
+import { CrossChallenge, generateCrossChallenge, isWhiteCrossSolved, scoreCrossEfficiency } from '../cube/crossTrainer';
 
 export type TrainerPuzzleType = '3x3' | '2x2' | '4x4' | 'pyraminx';
 
@@ -61,6 +62,7 @@ export class ControlsManager {
 
   // Drill & Hint state
   private activeDrill: DrillCaseSelection | null = null;
+  private activeCrossChallenge: CrossChallenge | null = null;
   private drillStepIndex: number = 0;
   private drillHintRevealed: boolean = false;
   private hintEnabled: boolean = false;
@@ -118,9 +120,14 @@ export class ControlsManager {
       },
     });
 
-    this.drillModal = new DrillModal((selection) => {
-      this.startDrillCase(selection);
-    });
+    this.drillModal = new DrillModal(
+      (selection) => {
+        this.startDrillCase(selection);
+      },
+      (challenge) => {
+        this.startCrossChallenge(challenge);
+      }
+    );
 
     this.render();
     this.setupSpacebarTimer();
@@ -191,6 +198,7 @@ export class ControlsManager {
     }
     this.spaceHoldState = 'idle';
     this.activeDrill = null;
+    this.activeCrossChallenge = null;
     this.drillStepIndex = 0;
     this.drillHintRevealed = false;
     this.currentScramble = '';
@@ -1860,7 +1868,28 @@ export class ControlsManager {
     }
   }
 
+  public startCrossChallenge(challenge: CrossChallenge): void {
+    if (this.activePuzzle !== '3x3') {
+      this.setTrainerPuzzle('3x3');
+    } else {
+      this.clearHistory();
+      this.resetTimer();
+    }
+    this.activeDrill = null;
+    this.activeCrossChallenge = challenge;
+    this.currentScramble = challenge.scramble;
+    this.scene.resetCube();
+    this.scene.executeAlgorithm(challenge.setupMoves, false, true);
+    updateScrambleBannerDom(this.container, challenge.scramble, `Cross (${challenge.targetMoves}m target):`);
+    this.refreshScramblePreview();
+    this.refreshDrillBanner();
+    this.refreshToolsIndicator();
+    this.isAwaitingFirstMoveAfterScramble = true;
+    toast.show(`White Cross ready! Target: <= ${challenge.targetMoves} moves.`);
+  }
+
   public startDrillCase(selection: DrillCaseSelection): void {
+    this.activeCrossChallenge = null;
     if (selection.puzzle !== this.activePuzzle) {
       this.setTrainerPuzzle(selection.puzzle);
     } else {
