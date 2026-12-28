@@ -1,4 +1,4 @@
-﻿@import './styles/tokens.css';
+@import './styles/tokens.css';
 @import './styles/layout.css';
 
 /* ==========================================================================
@@ -4105,4 +4105,113 @@ body.moves-glossary-body {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+/* v1.4.0 Session Analytics: Histogram, Best Averages, Notes & PB Pulse */
+.stats-kpi-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #16a34a;
+  margin-top: 2px;
+}
+
+:root[data-theme="dark"] .stats-kpi-sub {
+  color: #4ade80;
+}
+
+.stats-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.stats-charts-grid .stats-sparkline-card {
+  margin: 0;
+}
+
+.stats-hist-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 70px;
+  padding-top: 4px;
+}
+
+.stats-hist-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  height: 100%;
+}
+
+.stats-hist-count {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.stats-hist-bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(34, 197, 94, 0.08);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.stats-hist-bar-fill {
+  width: 100%;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-radius: 5px 5px 0 0;
+  transition: height 0.25s ease;
+}
+
+.stats-hist-label {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+}
+
+.stats-search-input {
+  min-width: 160px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-soft);
+  color: var(--ink-primary);
+  font-size: 0.76rem;
+}
+
+.stats-note-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  color: #15803d;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .stats-note-chip {
+  color: #4ade80;
+}
+
+.telemetry-pb-pill.is-new-pb {
+  animation: pb-glow-pulse 1.4s ease-out 2;
+}
+
+@keyframes pb-glow-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(34, 197, 94, 0);
+  }
 }
