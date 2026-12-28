@@ -304,6 +304,7 @@ export class SessionStatsManager {
   private detachFocusTrap: (() => void) | null = null;
   private activeFilterPuzzle: string = '3x3';
   private activeSession: string = 'Main';
+  private searchQuery: string = '';
   private onChange?: () => void;
   private onReplayScramble?: (puzzle: string, scramble: string) => void;
   private onWatchReplay?: (record: SolveRecord) => void;
@@ -528,9 +529,20 @@ export class SessionStatsManager {
 
     const puzzles = ['3x3', '2x2', '4x4', 'pyraminx'];
     const summary = this.getSummary(this.activeFilterPuzzle);
-    const filtered = this.records.filter(
+    const baseFiltered = this.records.filter(
       (r) => r.puzzle === this.activeFilterPuzzle && (r.session ?? 'Main') === this.activeSession
     );
+    const q = this.searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? baseFiltered.filter(
+          (r) =>
+            (r.note ?? '').toLowerCase().includes(q) ||
+            (r.label ?? '').toLowerCase().includes(q) ||
+            (r.scramble ?? '').toLowerCase().includes(q)
+        )
+      : baseFiltered;
+    const escHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     body.innerHTML = `
       <div class="stats-filter-toolbar">
@@ -551,6 +563,7 @@ export class SessionStatsManager {
                 s === this.activeSession ? 'btn-primary' : 'btn-secondary'
               }" data-stats-session="${s}">${s}</button>`
           ).join('')}
+          <input type="search" id="stats-search-input" class="stats-search-input" value="${escHtml(this.searchQuery)}" placeholder="Filter notes/scrambles..." aria-label="Filter solves by note or scramble" />
         </div>
       </div>
 
@@ -655,9 +668,13 @@ export class SessionStatsManager {
                         <tr>
                           <td>#${filtered.length - idx}</td>
                           <td><strong class="stats-time-cell ${rec.penalty === 'DNF' ? 'is-dnf' : ''}">${timeText}</strong></td>
-                          <td>${rec.mode === 'drill' ? rec.label || 'Drill' : 'Free Solve'}</td>
+                          <td>
+                            ${rec.mode === 'drill' ? escHtml(rec.label || 'Drill') : escHtml(rec.label || 'Free Solve')}
+                            ${rec.note ? `<span class="stats-note-chip">${escHtml(rec.note)}</span>` : ''}
+                          </td>
                           <td>${rec.moves} (${tps} TPS)</td>
                           <td class="stats-row-actions">
+                            <button type="button" class="btn-tag-mini" data-stat-note="${rec.id}" title="Add or edit solve note">Note</button>
                             ${
                               rec.moveLog && rec.moveLog.length > 0
                                 ? `<button type="button" class="btn-tag-mini btn-tag-watch" data-stat-watch="${rec.id}" title="Watch 3D solve replay">Replay</button>`
@@ -696,6 +713,30 @@ export class SessionStatsManager {
       btn.addEventListener('click', () => {
         const s = btn.dataset.statsSession;
         if (s) this.setActiveSession(s);
+      });
+    });
+
+    const searchInput = body.querySelector<HTMLInputElement>('#stats-search-input');
+    searchInput?.addEventListener('input', () => {
+      this.searchQuery = searchInput.value;
+      const pos = searchInput.selectionStart ?? this.searchQuery.length;
+      this.renderModalBody();
+      const nextInput = this.modalEl?.querySelector<HTMLInputElement>('#stats-search-input');
+      if (nextInput) {
+        nextInput.focus();
+        nextInput.setSelectionRange(pos, pos);
+      }
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-stat-note]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.statNote;
+        const rec = this.records.find((r) => r.id === id);
+        if (!rec) return;
+        const nextNote = window.prompt('Add a short note or tag for this solve (blank to clear):', rec.note ?? '');
+        if (nextNote !== null) {
+          this.setNote(rec.id, nextNote);
+        }
       });
     });
 
