@@ -20,6 +20,9 @@ import { pickWeakestCaseId, recordDrillAttempt, setCustomCaseNotation, DrillMast
 import { createEiCubeBackup, restoreEiCubeBackup, validateEiCubeBackup } from '../ui/backup';
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName } from '../ui/movePad';
 import { hasActiveStudioTool } from '../ui/toolsPopover';
+import { formatMoveCountLabel, renderHistoryListMarkup } from '../ui/historyPanel';
+import { buildScrambleShareUrl } from '../ui/scrambleBanner';
+import { buildDrillBannerViewModel } from '../ui/drillBanner';
 import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
@@ -857,6 +860,44 @@ describe("Rubik's Cube Pure Logic", () => {
     expect(classifyRgbColor([232, 224, 212])).toBe('U');
     expect(getTodayDateKey(new Date(2026, 11, 10))).toBe('2026-12-10');
     expect(parseReplayQueryParams('?puzzle=3x3')).toBeNull();
+  });
+
+  it('validates extracted studio UI sub-controllers (historyPanel, scrambleBanner, drillBanner)', () => {
+    expect(formatMoveCountLabel(0)).toBe('0 moves');
+    expect(formatMoveCountLabel(1)).toBe('1 move');
+    expect(formatMoveCountLabel(12)).toBe('12 moves');
+    expect(renderHistoryListMarkup([])).toContain('No moves yet.');
+    expect(renderHistoryListMarkup(['R', "U'", 'F2'])).toContain('is-prime');
+    expect(renderHistoryListMarkup(['R', "U'", 'F2'])).toContain('is-double');
+
+    const url = buildScrambleShareUrl('https://eicube.vercel.app/', '3x3', "R U R' U'");
+    expect(url).toContain('puzzle=3x3');
+    expect(url).toContain('scramble=R+U+R');
+
+    const fallbackUrl = buildScrambleShareUrl('https://eicube.vercel.app/', '2x2', '', ['R', 'U2']);
+    expect(fallbackUrl).toContain('alg=R+U2');
+
+    expect(buildDrillBannerViewModel(null, 0, false).visible).toBe(false);
+    const vm = buildDrillBannerViewModel(
+      {
+        puzzle: '3x3',
+        item: {
+          id: 'sune',
+          name: 'Sune',
+          category: 'OLL',
+          notation: "R U R' U R U2 R'",
+          description: 'Classic OLL',
+          recognition: '1 yellow corner oriented',
+        },
+        setupMoves: ['R', 'U2'],
+        solutionMoves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
+      },
+      2,
+      false
+    );
+    expect(vm.visible).toBe(true);
+    expect(vm.info).toContain('2/7 steps');
+    expect(vm.revealButtonText).toBe('Reveal');
   });
 });
 
