@@ -20,6 +20,7 @@ export interface SolveRecord {
   label?: string;
   scramble?: string;
   session?: string;
+  note?: string;
   moveLog?: SolveMoveLog[];
 }
 
@@ -267,7 +268,7 @@ function escapeCsvField(val: string): string {
 }
 
 export function exportSessionCsv(records: SolveRecord[]): string {
-  const header = 'id,timestamp,puzzle,session,rawMs,effectiveMs,penalty,moves,mode,label,scramble';
+  const header = 'id,timestamp,puzzle,session,rawMs,effectiveMs,penalty,moves,mode,label,note,scramble';
   const rows = records.map((r) => {
     const eff = getEffectiveTimeMs(r);
     return [
@@ -281,6 +282,7 @@ export function exportSessionCsv(records: SolveRecord[]): string {
       String(r.moves),
       r.mode,
       escapeCsvField(r.label ?? ''),
+      escapeCsvField(r.note ?? ''),
       escapeCsvField(r.scramble ?? ''),
     ].join(',');
   });
@@ -400,6 +402,19 @@ export class SessionStatsManager {
     const target = this.records.find((r) => r.id === id);
     if (!target) return;
     target.penalty = target.penalty === penalty ? 'OK' : penalty;
+    this.save();
+    this.renderModalBody();
+  }
+
+  public setNote(id: string, note: string): void {
+    const target = this.records.find((r) => r.id === id);
+    if (!target) return;
+    const cleaned = note.trim();
+    if (cleaned) {
+      target.note = cleaned.slice(0, 80);
+    } else {
+      delete target.note;
+    }
     this.save();
     this.renderModalBody();
   }
