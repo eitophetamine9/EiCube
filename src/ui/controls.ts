@@ -389,6 +389,9 @@ export class ControlsManager {
               <button id="btn-replay-last" class="btn btn-sm btn-secondary" title="Watch 3D Replay of your most recent solve">
                 Replay Last Solve
               </button>
+              <button id="btn-open-alg-lab" class="btn btn-sm btn-secondary" title="Test custom algorithms with HTM/QTM/STM metrics, Mirror, Invert & Cycle Order">
+                Alg Lab Sandbox
+              </button>
             </div>
             <div class="tools-custom-scramble-row">
               <input type="text" id="input-custom-scramble" class="tools-scramble-input" placeholder="Custom scramble (e.g. R U R' F2)" aria-label="Custom scramble notation" />
@@ -1267,6 +1270,11 @@ export class ControlsManager {
       this.openReplay(latest);
     });
 
+    this.container.querySelector('#btn-open-alg-lab')?.addEventListener('click', () => {
+      setToolsOpen(false);
+      this.algLabModal.open(this.moveHistory.length > 0 ? this.moveHistory.join(' ') : undefined);
+    });
+
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
       const shareUrl = buildScrambleShareUrl(
         `${window.location.origin}${window.location.pathname}`,
@@ -1328,6 +1336,11 @@ export class ControlsManager {
       }
       setToolsOpen(false);
       this.openReplay(latest);
+    });
+
+    this.container.querySelector('#btn-open-alg-lab')?.addEventListener('click', () => {
+      setToolsOpen(false);
+      this.algLabModal.open(this.moveHistory.length > 0 ? this.moveHistory.join(' ') : undefined);
     });
 
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
