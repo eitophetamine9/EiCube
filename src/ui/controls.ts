@@ -195,6 +195,7 @@ export class ControlsManager {
     this.drillHintRevealed = false;
     this.currentScramble = '';
     this.isDailyChallengeActive = false;
+    this.scramblePreviewOpen = false;
     this.activePuzzle = puzzle;
     this.activeMoveGroup = puzzle === 'pyraminx' ? 'layers' : 'faces';
     this.isDailyChallengeActive = false;
@@ -1644,8 +1645,8 @@ export class ControlsManager {
     this.activeDrill = null;
     this.refreshDrillBanner();
     this.refreshHintBanner();
-    const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
-    if (banner) banner.style.display = 'none';
+    this.refreshScramblePreview();
+    updateScrambleBannerDom(this.container, '');
     toast.show('Puzzle reset to solved state.');
   }
 
