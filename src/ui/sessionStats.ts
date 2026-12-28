@@ -28,7 +28,9 @@ export interface PuzzleStatsSummary {
   pb: number | null;
   mean: number | null;
   ao5: number | null;
+  bestAo5: number | null;
   ao12: number | null;
+  bestAo12: number | null;
   ao50: number | null;
   avgTps: number | null;
   avgMoves: number | null;
@@ -80,6 +82,21 @@ export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12 | 50):
 }
 
 /**
+ * Computes the best rolling WCA Ao5 or Ao12 across all contiguous windows of newest-first records.
+ */
+export function calculateBestWcaAverage(records: SolveRecord[], count: 5 | 12): number | null {
+  if (records.length < count) return null;
+  let best: number | null = null;
+  for (let i = 0; i <= records.length - count; i++) {
+    const val = calculateWcaAverage(records.slice(i, i + count), count);
+    if (val !== null && (best === null || val < best)) {
+      best = val;
+    }
+  }
+  return best;
+}
+
+/**
  * Computes full session metrics for one puzzle type from newest-first records.
  */
 export function summarizePuzzleStats(
@@ -91,7 +108,18 @@ export function summarizePuzzleStats(
     (r) => r.puzzle === puzzle && (!session || (r.session ?? 'Main') === session)
   );
   if (matching.length === 0) {
-    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, ao50: null, avgTps: null, avgMoves: null };
+    return {
+      count: 0,
+      pb: null,
+      mean: null,
+      ao5: null,
+      bestAo5: null,
+      ao12: null,
+      bestAo12: null,
+      ao50: null,
+      avgTps: null,
+      avgMoves: null,
+    };
   }
 
   const validTimes = matching
@@ -123,7 +151,9 @@ export function summarizePuzzleStats(
     pb,
     mean,
     ao5: calculateWcaAverage(matching, 5),
+    bestAo5: calculateBestWcaAverage(matching, 5),
     ao12: calculateWcaAverage(matching, 12),
+    bestAo12: calculateBestWcaAverage(matching, 12),
     ao50: calculateWcaAverage(matching, 50),
     avgTps,
     avgMoves,
