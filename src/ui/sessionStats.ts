@@ -20,6 +20,7 @@ export interface SolveRecord {
   label?: string;
   scramble?: string;
   session?: string;
+  note?: string;
   moveLog?: SolveMoveLog[];
 }
 
@@ -28,7 +29,9 @@ export interface PuzzleStatsSummary {
   pb: number | null;
   mean: number | null;
   ao5: number | null;
+  bestAo5: number | null;
   ao12: number | null;
+  bestAo12: number | null;
   ao50: number | null;
   avgTps: number | null;
   avgMoves: number | null;
@@ -80,6 +83,21 @@ export function calculateWcaAverage(records: SolveRecord[], count: 5 | 12 | 50):
 }
 
 /**
+ * Computes the best rolling WCA Ao5 or Ao12 across all contiguous windows of newest-first records.
+ */
+export function calculateBestWcaAverage(records: SolveRecord[], count: 5 | 12): number | null {
+  if (records.length < count) return null;
+  let best: number | null = null;
+  for (let i = 0; i <= records.length - count; i++) {
+    const val = calculateWcaAverage(records.slice(i, i + count), count);
+    if (val !== null && (best === null || val < best)) {
+      best = val;
+    }
+  }
+  return best;
+}
+
+/**
  * Computes full session metrics for one puzzle type from newest-first records.
  */
 export function summarizePuzzleStats(
@@ -91,7 +109,18 @@ export function summarizePuzzleStats(
     (r) => r.puzzle === puzzle && (!session || (r.session ?? 'Main') === session)
   );
   if (matching.length === 0) {
-    return { count: 0, pb: null, mean: null, ao5: null, ao12: null, ao50: null, avgTps: null, avgMoves: null };
+    return {
+      count: 0,
+      pb: null,
+      mean: null,
+      ao5: null,
+      bestAo5: null,
+      ao12: null,
+      bestAo12: null,
+      ao50: null,
+      avgTps: null,
+      avgMoves: null,
+    };
   }
 
   const validTimes = matching
@@ -123,7 +152,9 @@ export function summarizePuzzleStats(
     pb,
     mean,
     ao5: calculateWcaAverage(matching, 5),
+    bestAo5: calculateBestWcaAverage(matching, 5),
     ao12: calculateWcaAverage(matching, 12),
+    bestAo12: calculateBestWcaAverage(matching, 12),
     ao50: calculateWcaAverage(matching, 50),
     avgTps,
     avgMoves,
@@ -163,6 +194,59 @@ export function buildSolveSparklinePoints(
   return { points: pts.join(' '), minMs, maxMs, count: valid.length };
 }
 
+export interface TimeHistogramBucket {
+  label: string;
+  minMs: number;
+  maxMs: number;
+  count: number;
+  ratio: number;
+}
+
+/**
+ * Groups valid solve times into equal-width distribution buckets for SVG histogram rendering.
+ */
+export function buildTimeHistogram(
+  records: SolveRecord[],
+  bucketCount: number = 5
+): TimeHistogramBucket[] {
+  const valid = records
+    .map(getEffectiveTimeMs)
+    .filter((v): v is number => v !== null);
+  if (valid.length < 3) return [];
+
+  const minMs = Math.min(...valid);
+  const maxMs = Math.max(...valid);
+  const count = Math.max(2, Math.min(8, bucketCount));
+  const span = Math.max(1000, maxMs - minMs);
+  const step = span / count;
+
+  const buckets: TimeHistogramBucket[] = [];
+  for (let i = 0; i < count; i++) {
+    const lo = Math.round(minMs + i * step);
+    const hi = Math.round(minMs + (i + 1) * step);
+    buckets.push({
+      label: `${(lo / 1000).toFixed(1)}s`,
+      minMs: lo,
+      maxMs: hi,
+      count: 0,
+      ratio: 0,
+    });
+  }
+
+  for (const ms of valid) {
+    const rawIdx = Math.floor((ms - minMs) / step);
+    const idx = Math.max(0, Math.min(count - 1, rawIdx));
+    buckets[idx].count += 1;
+  }
+
+  const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+  buckets.forEach((b) => {
+    b.ratio = Math.round((b.count / maxCount) * 100) / 100;
+  });
+
+  return buckets;
+}
+
 export function formatSolveTime(ms: number | null): string {
   if (ms === null) return 'DNF';
   const totalSeconds = Math.floor(ms / 1000);
@@ -184,7 +268,7 @@ function escapeCsvField(val: string): string {
 }
 
 export function exportSessionCsv(records: SolveRecord[]): string {
-  const header = 'id,timestamp,puzzle,session,rawMs,effectiveMs,penalty,moves,mode,label,scramble';
+  const header = 'id,timestamp,puzzle,session,rawMs,effectiveMs,penalty,moves,mode,label,note,scramble';
   const rows = records.map((r) => {
     const eff = getEffectiveTimeMs(r);
     return [
@@ -198,6 +282,7 @@ export function exportSessionCsv(records: SolveRecord[]): string {
       String(r.moves),
       r.mode,
       escapeCsvField(r.label ?? ''),
+      escapeCsvField(r.note ?? ''),
       escapeCsvField(r.scramble ?? ''),
     ].join(',');
   });
@@ -219,6 +304,7 @@ export class SessionStatsManager {
   private detachFocusTrap: (() => void) | null = null;
   private activeFilterPuzzle: string = '3x3';
   private activeSession: string = 'Main';
+  private searchQuery: string = '';
   private onChange?: () => void;
   private onReplayScramble?: (puzzle: string, scramble: string) => void;
   private onWatchReplay?: (record: SolveRecord) => void;
@@ -317,6 +403,19 @@ export class SessionStatsManager {
     const target = this.records.find((r) => r.id === id);
     if (!target) return;
     target.penalty = target.penalty === penalty ? 'OK' : penalty;
+    this.save();
+    this.renderModalBody();
+  }
+
+  public setNote(id: string, note: string): void {
+    const target = this.records.find((r) => r.id === id);
+    if (!target) return;
+    const cleaned = note.trim();
+    if (cleaned) {
+      target.note = cleaned.slice(0, 80);
+    } else {
+      delete target.note;
+    }
     this.save();
     this.renderModalBody();
   }
@@ -430,9 +529,20 @@ export class SessionStatsManager {
 
     const puzzles = ['3x3', '2x2', '4x4', 'pyraminx'];
     const summary = this.getSummary(this.activeFilterPuzzle);
-    const filtered = this.records.filter(
+    const baseFiltered = this.records.filter(
       (r) => r.puzzle === this.activeFilterPuzzle && (r.session ?? 'Main') === this.activeSession
     );
+    const q = this.searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? baseFiltered.filter(
+          (r) =>
+            (r.note ?? '').toLowerCase().includes(q) ||
+            (r.label ?? '').toLowerCase().includes(q) ||
+            (r.scramble ?? '').toLowerCase().includes(q)
+        )
+      : baseFiltered;
+    const escHtml = (s: string) =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     body.innerHTML = `
       <div class="stats-filter-toolbar">
@@ -453,6 +563,7 @@ export class SessionStatsManager {
                 s === this.activeSession ? 'btn-primary' : 'btn-secondary'
               }" data-stats-session="${s}">${s}</button>`
           ).join('')}
+          <input type="search" id="stats-search-input" class="stats-search-input" value="${escHtml(this.searchQuery)}" placeholder="Filter notes/scrambles..." aria-label="Filter solves by note or scramble" />
         </div>
       </div>
 
@@ -464,10 +575,12 @@ export class SessionStatsManager {
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Current Ao5</span>
           <strong class="stats-kpi-val">${summary.ao5 !== null ? formatSolveTime(summary.ao5) : '--'}</strong>
+          ${summary.bestAo5 !== null ? `<span class="stats-kpi-sub">Best ${formatSolveTime(summary.bestAo5)}</span>` : ''}
         </div>
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Current Ao12</span>
           <strong class="stats-kpi-val">${summary.ao12 !== null ? formatSolveTime(summary.ao12) : '--'}</strong>
+          ${summary.bestAo12 !== null ? `<span class="stats-kpi-sub">Best ${formatSolveTime(summary.bestAo12)}</span>` : ''}
         </div>
         <div class="stats-kpi-card">
           <span class="stats-kpi-label">Current Ao50</span>
@@ -485,18 +598,44 @@ export class SessionStatsManager {
 
       ${(() => {
         const spark = buildSolveSparklinePoints(filtered, 360, 56);
-        if (!spark) return '';
-        return `
-          <div class="stats-sparkline-card" aria-label="Recent solve trend chart">
-            <div class="stats-sparkline-head">
-              <span>Solve Trend (last ${spark.count})</span>
-              <span>Fastest ${formatSolveTime(spark.minMs)} · Slowest ${formatSolveTime(spark.maxMs)}</span>
-            </div>
-            <svg class="stats-sparkline-svg" viewBox="0 0 360 56" preserveAspectRatio="none" aria-hidden="true">
-              <polyline fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${spark.points}" />
-            </svg>
-          </div>
-        `;
+        const hist = buildTimeHistogram(filtered, 5);
+        if (!spark && hist.length === 0) return '';
+        const sparkHtml = spark
+          ? `<div class="stats-sparkline-card" aria-label="Recent solve trend chart">
+              <div class="stats-sparkline-head">
+                <span>Solve Trend (last ${spark.count})</span>
+                <span>Fastest ${formatSolveTime(spark.minMs)} · Slowest ${formatSolveTime(spark.maxMs)}</span>
+              </div>
+              <svg class="stats-sparkline-svg" viewBox="0 0 360 56" preserveAspectRatio="none" aria-hidden="true">
+                <polyline fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${spark.points}" />
+              </svg>
+            </div>`
+          : '';
+        const histHtml =
+          hist.length > 0
+            ? `<div class="stats-sparkline-card" aria-label="Solve time distribution histogram">
+                <div class="stats-sparkline-head">
+                  <span>Time Distribution</span>
+                  <span>${hist.length} buckets</span>
+                </div>
+                <div class="stats-hist-bars">
+                  ${hist
+                    .map(
+                      (b) => `
+                    <div class="stats-hist-col" title="${b.label}–${(b.maxMs / 1000).toFixed(1)}s: ${b.count} solves">
+                      <span class="stats-hist-count">${b.count}</span>
+                      <div class="stats-hist-bar-track">
+                        <div class="stats-hist-bar-fill" style="height: ${Math.max(8, Math.round(b.ratio * 100))}%"></div>
+                      </div>
+                      <span class="stats-hist-label">${b.label}</span>
+                    </div>
+                  `
+                    )
+                    .join('')}
+                </div>
+              </div>`
+            : '';
+        return `<div class="stats-charts-grid">${sparkHtml}${histHtml}</div>`;
       })()}
 
       ${
@@ -529,9 +668,13 @@ export class SessionStatsManager {
                         <tr>
                           <td>#${filtered.length - idx}</td>
                           <td><strong class="stats-time-cell ${rec.penalty === 'DNF' ? 'is-dnf' : ''}">${timeText}</strong></td>
-                          <td>${rec.mode === 'drill' ? rec.label || 'Drill' : 'Free Solve'}</td>
+                          <td>
+                            ${rec.mode === 'drill' ? escHtml(rec.label || 'Drill') : escHtml(rec.label || 'Free Solve')}
+                            ${rec.note ? `<span class="stats-note-chip">${escHtml(rec.note)}</span>` : ''}
+                          </td>
                           <td>${rec.moves} (${tps} TPS)</td>
                           <td class="stats-row-actions">
+                            <button type="button" class="btn-tag-mini" data-stat-note="${rec.id}" title="Add or edit solve note">Note</button>
                             ${
                               rec.moveLog && rec.moveLog.length > 0
                                 ? `<button type="button" class="btn-tag-mini btn-tag-watch" data-stat-watch="${rec.id}" title="Watch 3D solve replay">Replay</button>`
@@ -570,6 +713,30 @@ export class SessionStatsManager {
       btn.addEventListener('click', () => {
         const s = btn.dataset.statsSession;
         if (s) this.setActiveSession(s);
+      });
+    });
+
+    const searchInput = body.querySelector<HTMLInputElement>('#stats-search-input');
+    searchInput?.addEventListener('input', () => {
+      this.searchQuery = searchInput.value;
+      const pos = searchInput.selectionStart ?? this.searchQuery.length;
+      this.renderModalBody();
+      const nextInput = this.modalEl?.querySelector<HTMLInputElement>('#stats-search-input');
+      if (nextInput) {
+        nextInput.focus();
+        nextInput.setSelectionRange(pos, pos);
+      }
+    });
+
+    body.querySelectorAll<HTMLButtonElement>('[data-stat-note]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.statNote;
+        const rec = this.records.find((r) => r.id === id);
+        if (!rec) return;
+        const nextNote = window.prompt('Add a short note or tag for this solve (blank to clear):', rec.note ?? '');
+        if (nextNote !== null) {
+          this.setNote(rec.id, nextNote);
+        }
       });
     });
 

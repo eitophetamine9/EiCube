@@ -1827,6 +1827,7 @@ export class ControlsManager {
               ? `Daily ${dailyDate}`
               : undefined;
 
+          const prevSummary = this.statsManager.getSummary(this.activePuzzle);
           this.statsManager.addSolve({
             puzzle: this.activePuzzle,
             rawMs: finalMs,
@@ -1837,6 +1838,14 @@ export class ControlsManager {
             scramble: this.currentScramble || undefined,
             moveLog: this.solveMoveLog.length > 0 ? this.solveMoveLog.slice() : undefined,
           });
+          const nextSummary = this.statsManager.getSummary(this.activePuzzle);
+          const isNewPb =
+            penalty !== 'DNF' &&
+            nextSummary.pb !== null &&
+            (prevSummary.pb === null || nextSummary.pb < prevSummary.pb);
+          const isNewBestAo5 =
+            nextSummary.bestAo5 !== null &&
+            (prevSummary.bestAo5 === null || nextSummary.bestAo5 < prevSummary.bestAo5);
 
           if (dailyDate && penalty !== 'DNF') {
             const effectiveMs = penalty === '+2' ? finalMs + 2000 : finalMs;
@@ -1847,7 +1856,17 @@ export class ControlsManager {
 
           const penaltyTag = penalty === 'OK' ? '' : ` (${penalty})`;
           soundEngine.playSolvedChime();
-          toast.show(`Puzzle Solved in ${this.formatTime(finalMs)}${penaltyTag}!`);
+          if (isNewPb) {
+            const pbPill = this.container.querySelector<HTMLElement>('#telemetry-pb-pill');
+            pbPill?.classList.remove('is-new-pb');
+            void pbPill?.offsetWidth;
+            pbPill?.classList.add('is-new-pb');
+            toast.show(`New PB Single: ${this.formatTime(finalMs)}${penaltyTag}!`);
+          } else if (isNewBestAo5 && nextSummary.bestAo5 !== null) {
+            toast.show(`New Best Ao5: ${formatSolveTime(nextSummary.bestAo5)}! (${this.formatTime(finalMs)})`);
+          } else {
+            toast.show(`Puzzle Solved in ${this.formatTime(finalMs)}${penaltyTag}!`);
+          }
 
           if (this.activeDrill) {
             recordDrillAttempt(loadDrillMastery(), this.activeDrill.item.id, finalMs);
