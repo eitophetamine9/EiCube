@@ -12,6 +12,7 @@ import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
 import { formatMoveCountLabel, renderHistoryListMarkup } from './historyPanel';
+import { buildScrambleShareUrl, updateScrambleBannerDom } from './scrambleBanner';
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
@@ -1215,14 +1216,12 @@ export class ControlsManager {
     });
 
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
-      const qs = new URLSearchParams();
-      qs.set('puzzle', this.activePuzzle);
-      if (this.currentScramble) {
-        qs.set('scramble', this.currentScramble);
-      } else if (this.moveHistory.length > 0) {
-        qs.set('alg', this.moveHistory.join(' '));
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
+      const shareUrl = buildScrambleShareUrl(
+        `${window.location.origin}${window.location.pathname}`,
+        this.activePuzzle,
+        this.currentScramble,
+        this.moveHistory
+      );
       try {
         await navigator.clipboard.writeText(shareUrl);
         toast.show('Copied shareable EiCube studio link!');
@@ -1276,14 +1275,12 @@ export class ControlsManager {
     });
 
     this.container.querySelector('#btn-tools-share-link')?.addEventListener('click', async () => {
-      const qs = new URLSearchParams();
-      qs.set('puzzle', this.activePuzzle);
-      if (this.currentScramble) {
-        qs.set('scramble', this.currentScramble);
-      } else if (this.moveHistory.length > 0) {
-        qs.set('alg', this.moveHistory.join(' '));
-      }
-      const shareUrl = `${window.location.origin}${window.location.pathname}?${qs.toString()}`;
+      const shareUrl = buildScrambleShareUrl(
+        `${window.location.origin}${window.location.pathname}`,
+        this.activePuzzle,
+        this.currentScramble,
+        this.moveHistory
+      );
       try {
         await navigator.clipboard.writeText(shareUrl);
         toast.show('Copied shareable EiCube studio link!');
@@ -1551,13 +1548,8 @@ export class ControlsManager {
       });
     }
 
-    const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
-    const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
     this.currentScramble = scramble;
-    if (banner && notation) {
-      notation.textContent = scramble;
-      banner.style.display = 'flex';
-    }
+    updateScrambleBannerDom(this.container, scramble, 'Scramble:');
 
     this.stopTimer();
     this.resetTimer();
