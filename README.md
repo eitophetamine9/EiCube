@@ -5,7 +5,7 @@
 <h1 align="center">EiCube</h1>
 
 <p align="center">
-  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.3.0"><img src="https://img.shields.io/badge/Release-v1.3.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.3.0" /></a>
+  <a href="https://github.com/eitophetamine9/EiCube/releases/tag/v1.4.0"><img src="https://img.shields.io/badge/Release-v1.4.0-3f6212?style=flat&logo=github&logoColor=white" alt="Release v1.4.0" /></a>
   <a href="https://eicube.vercel.app"><img src="https://img.shields.io/badge/Deployment-Vercel-black?style=flat&logo=vercel&logoColor=white" alt="Live Deployment" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://threejs.org/"><img src="https://img.shields.io/badge/Three.js-000000?style=flat&logo=three.js&logoColor=white" alt="Three.js" /></a>
@@ -31,7 +31,7 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 
 - **Live Production App**: [https://eicube.vercel.app](https://eicube.vercel.app)
 - **Technical Documentation**: [DOCUMENTATION.md](DOCUMENTATION.md)
-- **GitHub Release**: [Release v1.3.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.3.0)
+- **GitHub Release**: [Release v1.4.0](https://github.com/eitophetamine9/EiCube/releases/tag/v1.4.0)
 - **Changelog**: [CHANGELOG.md](CHANGELOG.md)
 - **Source Repository**: [https://github.com/eitophetamine9/EiCube](https://github.com/eitophetamine9/EiCube)
 
@@ -40,12 +40,12 @@ Unlike conventional digital cube simulators that lock rotations to static world 
 ## What's New in Current Version?
 
 > [!NOTE]
-> **v1.3.0** introduces **3D Solve Replay & Reconstruction Theater** (with 3x3 CFOP phase splits & `?replay=` share links), a **WCA Competition Timer Overhaul** (touch/Spacebar 300ms hold-to-ready, 8s/12s audio cues, quick `+2`/`DNF` pills, Ao50, SVG trend sparkline, and shared **Daily Scrambles**), a **Spaced-Repetition Algorithm Mastery Trainer** with custom algs & JSON Backup/Restore, **Offline PWA Support**, and dynamic Vite code-splitting after pruning legacy dead code.
+> **v1.4.0** adds a **Live 2D Scramble Preview SVG** (`2x2`/`3x3`/`4x4`), an **N-Move White Cross & F2L Lookahead Trainer**, an **Algorithm Lab Sandbox (`Alg Lab`)** with HTM/QTM/STM metrics, cycle order, mirror, and saved favorites, **Session Analytics** (Best Ao5/Ao12, time-distribution histogram, solve notes, PB milestones), **Eco Low-End Performance Mode** (1× DPR + paused matrix), `Alt+S/R/Z` studio hotkeys, and screen-reader `aria-live` announcements.
 
-- **3D Solve Replay & Reconstruction (`v1.3.0`)**: Step, play/pause, or scrub through any timed solve at `0.5x` / `1x` / `2x` on the live 3D stage, inspect Cross / F2L / OLL / PLL phase splits, and export WCA text reconstructions or `?replay=` URLs.
-- **WCA Timer Overhaul & Daily Scramble (`v1.3.0`)**: Stackmat-style touch & Spacebar hold-to-ready, quick `+2`/`DNF`/`Del` telemetry pills, Ao50 + trend sparkline, and deterministic daily scrambles shared across all players.
-- **Spaced-Repetition Alg Mastery & JSON Backup (`v1.3.0`)**: Track `Unlearned` / `Learning` / `Mastered` progress per case, drill via the Smart Weakest-First queue, save custom preferred algorithms, and export/restore full local state as JSON.
-- **Bundle Code-Splitting, Offline PWA & Stability (`v1.3.0`)**: Lazy-loaded `PyraminxScene`, `GuideRenderer`, and `HelpCubeManager` chunks, installable `manifest.webmanifest` + offline `sw.js`, WebGL context-loss recovery, and live non-blocking spotlight app tour.
+- **2D Scramble Net Preview (`v1.4.0`)**: Toggle an unfolded 6-face SVG net directly inside the scramble banner for `2x2`, `3x3`, and `4x4`, synced live to your chosen color scheme.
+- **White Cross & F2L Lookahead Trainer (`v1.4.0`)**: Practice 1–8 move White Cross scrambles with live mid-solve cross detection and move-efficiency ratings, plus 12 core F2L pair drills.
+- **Algorithm Lab Sandbox (`v1.4.0`)**: Analyze any algorithm's HTM/QTM/STM move counts and Rubik's group cycle order, mirror L/R, invert, simplify cancellations, and save favorites.
+- **Session Analytics, Eco Mode & A11y (`v1.4.0`)**: Rolling Best Ao5/Ao12 badges, time-distribution histogram, searchable solve notes, Eco 1× DPR low-end toggle, `Alt+S/R/Z` hotkeys, and `aria-live` announcements.
 
 ---
 
