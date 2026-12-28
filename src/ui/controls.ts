@@ -11,6 +11,7 @@ import { COLOR_SCHEMES, ColorSchemeId } from '../cube/types';
 import { applyTheme, getStoredTheme, ThemeMode } from './theme';
 import { soundEngine, TURN_SOUND_PROFILES, TurnSoundProfile } from '../audio/soundEngine';
 import { getMoveGroupsForPuzzle, getPuzzleDisplayName, renderPairGridMarkup } from './movePad';
+import { formatMoveCountLabel, renderHistoryListMarkup } from './historyPanel';
 import { hasActiveStudioTool } from './toolsPopover';
 import { WcaTimerStateMachine } from './timerController';
 import { getDailyResult, recordDailySolve } from './dailyChallenge';
@@ -1714,29 +1715,9 @@ export class ControlsManager {
     const total = this.moveHistory.length;
     if (count) count.textContent = String(total);
     if (mobileCount) mobileCount.textContent = String(total);
-    if (telemetryMoves) telemetryMoves.textContent = `${total} ${total === 1 ? 'move' : 'moves'}`;
+    if (telemetryMoves) telemetryMoves.textContent = formatMoveCountLabel(total);
 
-    if (this.moveHistory.length === 0) {
-      list.innerHTML = `
-        <div class="history-empty-vertical">
-          <span>No moves yet.</span>
-          <small>Click keys on the left or press keyboard keys.</small>
-        </div>
-      `;
-      return;
-    }
-
-    list.innerHTML = this.moveHistory
-      .map(
-        (m, idx) => `
-        <div class="history-row-item">
-          <span class="history-step-idx">#${idx + 1}</span>
-          <span class="history-move-chip ${m.includes("'") ? 'is-prime' : ''} ${m.includes('2') ? 'is-double' : ''}">${m}</span>
-        </div>
-      `
-      )
-      .join('');
-
+    list.innerHTML = renderHistoryListMarkup(this.moveHistory);
     list.scrollTop = list.scrollHeight;
   }
 
