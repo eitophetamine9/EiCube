@@ -25,6 +25,8 @@ import { buildScrambleShareUrl } from '../ui/scrambleBanner';
 import { buildDrillBannerViewModel } from '../ui/drillBanner';
 import { simulateScrambleCube, extractAnySizeFaceNet, renderScrambleNetSvg } from '../cube/scramblePreview';
 import { CORE_F2L_CASES, generateCrossChallenge, isWhiteCrossSolved, scoreCrossEfficiency } from '../cube/crossTrainer';
+import { computeAlgMetrics, mirrorAlgorithm, simplifyAlgorithm, computeAlgorithmOrder } from '../cube/algMetrics';
+import { addAlgFavorite, removeAlgFavorite } from '../ui/algFavorites';
 import { getTodayDateKey } from '../cube/scramble';
 import { create2x2FromFaceNet, createSolved2x2Net, extract2x2FaceNet, solveCube2x2, validate2x2FaceNet } from '../cube/solver2x2';
 import { buildDrillMoves, EXTRA_DRILL_CASES } from '../ui/drillModal';
@@ -945,6 +947,27 @@ describe("Rubik's Cube Pure Logic", () => {
       expect(drill.setupMoves.length).toBeGreaterThan(0);
       expect(drill.solutionMoves.length).toBeGreaterThan(0);
     }
+  });
+
+  it('computes HTM/QTM/STM metrics, L/R mirrors, move simplification, cycle orders, and favorites', () => {
+    const m = computeAlgMetrics("M2 U M2 U2 y");
+    expect(m.stm).toBe(4);
+    expect(m.htm).toBe(6);
+    expect(m.qtm).toBe(11);
+    expect(m.rotations).toBe(1);
+
+    expect(mirrorAlgorithm("R U R' U'")).toBe("L' U' L U");
+    expect(mirrorAlgorithm("M2 U M")).toBe("M2 U' M");
+    expect(simplifyAlgorithm("R R U2 U' F F' L L L")).toBe("R2 U L'");
+
+    expect(computeAlgorithmOrder("R U R' U'", 3)).toBe(6);
+    expect(computeAlgorithmOrder("R U R' U' R' F R2 U' R' U' R U R' F'", 3)).toBe(2);
+
+    let favs = addAlgFavorite([], 'T-Perm', "R U R' U' R' F R2 U' R' U' R U R' F'");
+    expect(favs.length).toBe(1);
+    expect(favs[0].name).toBe('T-Perm');
+    favs = removeAlgFavorite(favs, favs[0].id);
+    expect(favs.length).toBe(0);
   });
 });
 
