@@ -87,3 +87,64 @@ export function generateCrossChallenge(targetMoves: number): CrossChallenge {
     optimalSolution: parseAlgorithm(invertAlgorithm(scramble)),
   };
 }
+
+/**
+ * Returns true if the 4 White (U-color) cross edges are solved relative to their center
+ * and all 4 adjacent side centers (works whether White is on U or rotated to D).
+ */
+export function isWhiteCrossSolved(state: CubeState): boolean {
+  if (state.size !== 3) return false;
+  const net = extractFaceNet(state);
+
+  const checkFaceCross = (
+    crossFace: Face,
+    adjEdges: Array<[Face, number]>
+  ): boolean => {
+    const center = net[crossFace][4];
+    if (center !== 'U') return false;
+    if (
+      net[crossFace][1] !== center ||
+      net[crossFace][3] !== center ||
+      net[crossFace][5] !== center ||
+      net[crossFace][7] !== center
+    ) {
+      return false;
+    }
+    return adjEdges.every(([f, idx]) => net[f][idx] === net[f][4]);
+  };
+
+  if (
+    checkFaceCross('U', [
+      ['F', 1],
+      ['R', 1],
+      ['B', 1],
+      ['L', 1],
+    ])
+  ) {
+    return true;
+  }
+
+  return checkFaceCross('D', [
+    ['F', 7],
+    ['R', 7],
+    ['B', 7],
+    ['L', 7],
+  ]);
+}
+
+export interface CrossEfficiencyScore {
+  actualMoves: number;
+  targetMoves: number;
+  delta: number;
+  rating: 'Optimal' | 'Great' | 'Good' | 'Keep Practicing';
+}
+
+export function scoreCrossEfficiency(
+  actualMoves: number,
+  targetMoves: number
+): CrossEfficiencyScore {
+  const delta = actualMoves - targetMoves;
+  const rating: CrossEfficiencyScore['rating'] =
+    delta <= 0 ? 'Optimal' : delta <= 2 ? 'Great' : delta <= 4 ? 'Good' : 'Keep Practicing';
+  return { actualMoves, targetMoves, delta, rating };
+}
