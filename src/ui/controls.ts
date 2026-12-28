@@ -1721,6 +1721,17 @@ export class ControlsManager {
       }
       this.refreshDrillBanner();
     }
+    if (this.activeCrossChallenge && this.activePuzzle === '3x3') {
+      const state = this.scene.getCubeState();
+      if (isWhiteCrossSolved(state)) {
+        this.stopTimer();
+        const score = scoreCrossEfficiency(this.moveHistory.length, this.activeCrossChallenge.targetMoves);
+        soundEngine.playSolvedChime();
+        const deltaStr = score.delta <= 0 ? 'Optimal!' : `+${score.delta} over target`;
+        toast.show(`White Cross solved in ${score.actualMoves} moves (${score.rating} · ${deltaStr})`);
+      }
+      this.refreshDrillBanner();
+    }
     this.renderHistory();
     this.refreshHintBanner();
   }
@@ -1964,8 +1975,22 @@ export class ControlsManager {
     const label = this.container.querySelector<HTMLElement>('#drill-banner-label');
     const info = this.container.querySelector<HTMLElement>('#drill-banner-info');
     const revealBtn = this.container.querySelector<HTMLButtonElement>('#btn-drill-hint');
+    const retryBtn = this.container.querySelector<HTMLButtonElement>('#btn-drill-retry');
     if (!banner || !label || !info) return;
 
+    if (this.activeCrossChallenge) {
+      banner.style.display = 'flex';
+      label.textContent = `Cross Trainer (${this.activeCrossChallenge.targetMoves}m target)`;
+      const optStr = this.activeCrossChallenge.optimalSolution.join(' ');
+      info.textContent = this.drillHintRevealed
+        ? `Optimal: ${optStr} · ${this.moveHistory.length} moves used`
+        : `Solve the 4 White cross edges · ${this.moveHistory.length}/${this.activeCrossChallenge.targetMoves} moves`;
+      if (revealBtn) revealBtn.textContent = this.drillHintRevealed ? 'Hide Sol' : 'Show Sol';
+      if (retryBtn) retryBtn.textContent = 'Next Cross';
+      return;
+    }
+
+    if (retryBtn) retryBtn.textContent = 'Retry';
     const vm = buildDrillBannerViewModel(this.activeDrill, this.drillStepIndex, this.drillHintRevealed);
     banner.style.display = vm.visible ? 'flex' : 'none';
     if (!vm.visible) return;
