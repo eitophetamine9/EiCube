@@ -148,3 +148,105 @@ export function scoreCrossEfficiency(
     delta <= 0 ? 'Optimal' : delta <= 2 ? 'Great' : delta <= 4 ? 'Good' : 'Keep Practicing';
   return { actualMoves, targetMoves, delta, rating };
 }
+
+/**
+ * Curated 12 core F2L pair insertions (front-right slot) with clean inverse drill setups.
+ */
+export const CORE_F2L_CASES: SpeedcubeAlgorithmItem[] = [
+  {
+    id: 'f2l-basic-right',
+    name: 'F2L Basic Insert (Right)',
+    category: 'F2L',
+    notation: "U R U' R'",
+    description: 'Standard 3-move trigger insertion after pairing corner and edge on top.',
+    recognition: 'Corner white faces right; edge matches front center.',
+  },
+  {
+    id: 'f2l-basic-front',
+    name: 'F2L Basic Insert (Front)',
+    category: 'F2L',
+    notation: "U' F' U F",
+    description: 'Front-face basic insertion when white faces front.',
+    recognition: 'Corner white faces front; edge matches right center.',
+  },
+  {
+    id: 'f2l-split-pair-right',
+    name: 'F2L Split Pair (Right)',
+    category: 'F2L',
+    notation: "R U R'",
+    description: 'Direct 3-move sledge-free insertion for an already-split pair.',
+    recognition: 'Opposite top colors, corner above slot.',
+  },
+  {
+    id: 'f2l-split-pair-front',
+    name: 'F2L Split Pair (Front)',
+    category: 'F2L',
+    notation: "F' U' F",
+    description: 'Direct 3-move front insertion for an aligned split pair.',
+    recognition: 'Opposite top colors, white facing front.',
+  },
+  {
+    id: 'f2l-white-up-far',
+    name: 'F2L White Up (Far Edge)',
+    category: 'F2L',
+    notation: "R U2 R' U' R U R'",
+    description: 'Pair white-up corner with matching edge, then insert smoothly.',
+    recognition: 'Corner white faces up; edge aligned on side center.',
+  },
+  {
+    id: 'f2l-white-up-adj',
+    name: 'F2L White Up (Adjacent)',
+    category: 'F2L',
+    notation: "U2 R U R' U R U' R'",
+    description: 'Separate adjacent stuck white-up corner and edge cleanly.',
+    recognition: 'Corner white faces up; edge stuck next to corner.',
+  },
+  {
+    id: 'f2l-same-top-right',
+    name: 'F2L Same Top Colors (Right)',
+    category: 'F2L',
+    notation: "U' R U' R' U R U R'",
+    description: 'Hide corner in back-right to pair same-top-color pieces.',
+    recognition: 'Top stickers match; corner white faces front.',
+  },
+  {
+    id: 'f2l-same-top-front',
+    name: 'F2L Same Top Colors (Front)',
+    category: 'F2L',
+    notation: "U F' U F U' F' U' F",
+    description: 'Hide corner forward to pair matching top stickers.',
+    recognition: 'Top stickers match; corner white faces right.',
+  },
+  {
+    id: 'f2l-corner-in-slot-right',
+    name: 'F2L Corner Solved, Edge Top',
+    category: 'F2L',
+    notation: "U R U' R' U' F' U F",
+    description: 'Classic right-slot edge insertion keeping solved corner intact.',
+    recognition: 'Corner solved in slot; edge aligned on front.',
+  },
+  {
+    id: 'f2l-corner-twisted-slot',
+    name: 'F2L Twisted Corner in Slot',
+    category: 'F2L',
+    notation: "R U' R' U R U' R'",
+    description: 'Extract and re-orient a corner trapped in the front-right slot.',
+    recognition: 'Corner in slot with white facing right; edge on top.',
+  },
+  {
+    id: 'f2l-flipped-edge-slot',
+    name: 'F2L Flipped Edge in Slot',
+    category: 'F2L',
+    notation: "R U' R' U F' U2 F U' R U R'",
+    description: 'Fix an inverted edge already sitting in the front-right slot.',
+    recognition: 'Corner solved in slot; edge in slot but flipped.',
+  },
+  {
+    id: 'f2l-sledge-insert',
+    name: 'F2L Sledgehammer Insert',
+    category: 'F2L',
+    notation: "R' F R F'",
+    description: 'Fast 4-move Sledgehammer insertion that also influences EO.',
+    recognition: 'Paired pieces at front-right ready for EO-preserving insert.',
+  },
+];
