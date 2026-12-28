@@ -13,6 +13,7 @@ import {
 } from './drillMastery';
 import { formatSolveTime } from './sessionStats';
 import { parseCustomScramble } from '../cube/scramble';
+import { CORE_F2L_CASES, CrossChallenge, generateCrossChallenge } from '../cube/crossTrainer';
 import { toast } from './toast';
 
 export interface DrillCaseSelection {
@@ -93,12 +94,18 @@ export class DrillModal {
   private detachFocusTrap: (() => void) | null = null;
   private activePuzzle: TrainerPuzzleType = '3x3';
   private activeMasteryFilter: 'all' | MasteryStatus = 'all';
+  private crossDifficulty: number = 5;
   private masteryMap: DrillMasteryMap = loadDrillMastery();
   private editingCaseId: string | null = null;
   private onSelectCase: (selection: DrillCaseSelection) => void;
+  private onStartCross?: (challenge: CrossChallenge) => void;
 
-  constructor(onSelectCase: (selection: DrillCaseSelection) => void) {
+  constructor(
+    onSelectCase: (selection: DrillCaseSelection) => void,
+    onStartCross?: (challenge: CrossChallenge) => void
+  ) {
     this.onSelectCase = onSelectCase;
+    this.onStartCross = onStartCross;
     if (typeof document !== 'undefined') {
       this.createModal();
     }
@@ -178,6 +185,7 @@ export class DrillModal {
     const existingIds = new Set(section.algorithms.map((a) => a.id));
     const combinedAlgorithms = [
       ...section.algorithms,
+      ...(this.activePuzzle === '3x3' ? CORE_F2L_CASES : []).filter((a) => !existingIds.has(a.id)),
       ...(EXTRA_DRILL_CASES[this.activePuzzle] ?? []).filter((a) => !existingIds.has(a.id)),
     ];
 
@@ -226,6 +234,22 @@ export class DrillModal {
           )
           .join('')}
       </div>
+
+      ${
+        this.activePuzzle === '3x3'
+          ? `<div class="cross-trainer-card" role="region" aria-label="White Cross Lookahead Trainer">
+              <div class="cross-trainer-info">
+                <strong>White Cross Trainer (1–8 Moves)</strong>
+                <span>Practice solving the 4 white cross edges within the optimal move target.</span>
+              </div>
+              <div class="cross-trainer-controls">
+                <label class="cross-diff-label" for="drill-cross-diff">Target: <strong id="drill-cross-diff-val">${this.crossDifficulty}</strong> moves</label>
+                <input type="range" id="drill-cross-diff" min="1" max="8" step="1" value="${this.crossDifficulty}" aria-label="Cross move target" />
+                <button type="button" class="btn btn-sm btn-primary" id="btn-start-cross-trainer">Start Cross</button>
+              </div>
+            </div>`
+          : ''
+      }
 
       <div class="drill-cases-grid">
         ${
@@ -296,6 +320,19 @@ export class DrillModal {
         toast.show(`Smart Queue selected: ${found.name}`);
         launchCase(found);
       }
+    });
+
+    const crossSlider = body.querySelector<HTMLInputElement>('#drill-cross-diff');
+    const crossVal = body.querySelector<HTMLElement>('#drill-cross-diff-val');
+    crossSlider?.addEventListener('input', () => {
+      this.crossDifficulty = Number(crossSlider.value) || 5;
+      if (crossVal) crossVal.textContent = String(this.crossDifficulty);
+    });
+
+    body.querySelector('#btn-start-cross-trainer')?.addEventListener('click', () => {
+      const challenge = generateCrossChallenge(this.crossDifficulty);
+      this.close();
+      this.onStartCross?.(challenge);
     });
 
     body.querySelectorAll<HTMLButtonElement>('[data-drill-puzzle]').forEach((btn) => {
