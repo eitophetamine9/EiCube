@@ -193,6 +193,59 @@ export function buildSolveSparklinePoints(
   return { points: pts.join(' '), minMs, maxMs, count: valid.length };
 }
 
+export interface TimeHistogramBucket {
+  label: string;
+  minMs: number;
+  maxMs: number;
+  count: number;
+  ratio: number;
+}
+
+/**
+ * Groups valid solve times into equal-width distribution buckets for SVG histogram rendering.
+ */
+export function buildTimeHistogram(
+  records: SolveRecord[],
+  bucketCount: number = 5
+): TimeHistogramBucket[] {
+  const valid = records
+    .map(getEffectiveTimeMs)
+    .filter((v): v is number => v !== null);
+  if (valid.length < 3) return [];
+
+  const minMs = Math.min(...valid);
+  const maxMs = Math.max(...valid);
+  const count = Math.max(2, Math.min(8, bucketCount));
+  const span = Math.max(1000, maxMs - minMs);
+  const step = span / count;
+
+  const buckets: TimeHistogramBucket[] = [];
+  for (let i = 0; i < count; i++) {
+    const lo = Math.round(minMs + i * step);
+    const hi = Math.round(minMs + (i + 1) * step);
+    buckets.push({
+      label: `${(lo / 1000).toFixed(1)}s`,
+      minMs: lo,
+      maxMs: hi,
+      count: 0,
+      ratio: 0,
+    });
+  }
+
+  for (const ms of valid) {
+    const rawIdx = Math.floor((ms - minMs) / step);
+    const idx = Math.max(0, Math.min(count - 1, rawIdx));
+    buckets[idx].count += 1;
+  }
+
+  const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+  buckets.forEach((b) => {
+    b.ratio = Math.round((b.count / maxCount) * 100) / 100;
+  });
+
+  return buckets;
+}
+
 export function formatSolveTime(ms: number | null): string {
   if (ms === null) return 'DNF';
   const totalSeconds = Math.floor(ms / 1000);
