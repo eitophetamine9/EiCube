@@ -1,3 +1,5 @@
+import { getStoredEcoMode } from './ecoMode';
+
 /**
  * Dual-theme subtle binary matrix rain canvas backdrop.
  * Dark mode: deep forest-emerald falling binary streams with crisp soft-glowing lead digits.
@@ -22,6 +24,7 @@ export class MatrixBackdrop {
   private rafId: number | null = null;
   private lastTick: number = 0;
   private reducedMotion: boolean = false;
+  private ecoMode: boolean = false;
   private isDark: boolean = false;
 
   private onResizeBound: () => void;
@@ -41,17 +44,27 @@ export class MatrixBackdrop {
     this.canvas = existing;
     this.ctx = this.canvas.getContext('2d');
     this.isDark = document.documentElement.dataset.theme === 'dark';
+    this.ecoMode = getStoredEcoMode();
+    if (this.ecoMode) {
+      this.canvas.style.display = 'none';
+    }
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion = motionQuery.matches;
     motionQuery.addEventListener('change', (e) => {
       this.reducedMotion = e.matches;
+      if (this.ecoMode) return;
       if (this.reducedMotion) {
         this.stop();
         this.drawFrame(0);
       } else {
         this.start();
       }
+    });
+
+    window.addEventListener('eicube-ecochange', (e) => {
+      const detail = (e as CustomEvent<{ eco?: boolean }>).detail;
+      this.setEcoMode(Boolean(detail?.eco));
     });
 
     this.onResizeBound = () => this.resize();
@@ -66,7 +79,7 @@ export class MatrixBackdrop {
     window.addEventListener('eicube-themechange', this.onThemeChangeBound);
 
     this.onVisibilityChangeBound = () => {
-      if (this.reducedMotion) return;
+      if (this.reducedMotion || this.ecoMode) return;
       if (document.hidden) {
         this.stop();
       } else {
@@ -76,10 +89,28 @@ export class MatrixBackdrop {
     document.addEventListener('visibilitychange', this.onVisibilityChangeBound);
 
     this.resize();
-    if (this.reducedMotion) {
+    if (this.ecoMode) {
+      this.stop();
+    } else if (this.reducedMotion) {
       this.drawFrame(0);
     } else {
       this.start();
+    }
+  }
+
+  public setEcoMode(enabled: boolean): void {
+    this.ecoMode = enabled;
+    if (enabled) {
+      this.stop();
+      this.canvas.style.display = 'none';
+    } else {
+      this.canvas.style.display = 'block';
+      this.resize();
+      if (this.reducedMotion) {
+        this.drawFrame(0);
+      } else if (!document.hidden) {
+        this.start();
+      }
     }
   }
 
