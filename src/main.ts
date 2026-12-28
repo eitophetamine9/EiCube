@@ -396,6 +396,30 @@ document.addEventListener('DOMContentLoaded', () => {
     // Only handle keyboard shortcuts if on Puzzle Trainer tab
     if (tabManager.getActiveTab() !== 'cube') return;
 
+    // Studio utility hotkeys: Alt+S (Scramble), Alt+R (Reset), Alt+Z (Undo), ? (Quick Reference)
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.code === 'KeyS') {
+        e.preventDefault();
+        controls.handleScramble();
+        return;
+      }
+      if (e.code === 'KeyR') {
+        e.preventDefault();
+        controls.handleReset();
+        return;
+      }
+      if (e.code === 'KeyZ') {
+        e.preventDefault();
+        controls.handleUndo();
+        return;
+      }
+    }
+    if (e.key === '?' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      tipsModal.open();
+      return;
+    }
+
     // Check bound keys
     const keybinds = settings.getKeybinds();
     const action = Object.keys(keybinds).find((act) => keybinds[act] === e.code);

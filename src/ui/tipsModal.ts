@@ -63,6 +63,7 @@ export class TipsModal {
             <div class="tips-shortcut-chip"><kbd>U / D / R / L / F / B</kbd><span>Turn face clockwise (hold <kbd>Shift</kbd> for prime)</span></div>
             <div class="tips-shortcut-chip"><kbd>M / E / S</kbd><span>Middle slice turns (3x3)</span></div>
             <div class="tips-shortcut-chip"><kbd>Space</kbd><span>Hold 0.3s to ready timer, release to start, tap to stop</span></div>
+            <div class="tips-shortcut-chip"><kbd>Alt+S / Alt+R / Alt+Z</kbd><span>Quick Scramble, Reset, or Undo (press <kbd>?</kbd> for this sheet)</span></div>
             <div class="tips-shortcut-chip"><kbd>Drag Sticker / Space</kbd><span>Turn layer directly or orbit camera in 360°</span></div>
           </div>
 
