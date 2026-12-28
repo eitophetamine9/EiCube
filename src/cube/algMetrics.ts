@@ -54,3 +54,85 @@ export function computeAlgMetrics(notation: string): AlgMoveMetrics {
     tokenCount: tokens.length,
   };
 }
+
+const LR_MIRROR_BASE: Record<string, string> = {
+  R: 'L',
+  L: 'R',
+  Rw: 'Lw',
+  Lw: 'Rw',
+  r: 'l',
+  l: 'r',
+  '2R': '2L',
+  '2L': '2R',
+};
+
+const KEEP_DIR_ON_LR_MIRROR = new Set(['M', 'x']);
+
+/**
+ * Mirrors an algorithm across the Left-Right plane (M-slice reflection).
+ * Swaps R <-> L and flips clockwise/counter-clockwise on all non-x/M turns.
+ */
+export function mirrorAlgorithm(notation: string): string {
+  const tokens = parseAlgorithm(notation);
+  return tokens
+    .map((token) => {
+      const suffix = token.endsWith("'") ? "'" : token.endsWith('2') ? '2' : '';
+      const base = token.replace(/['2]$/, '');
+      const mirroredBase = LR_MIRROR_BASE[base] ?? base;
+
+      if (suffix === '2' || KEEP_DIR_ON_LR_MIRROR.has(base)) {
+        return `${mirroredBase}${suffix}`;
+      }
+      const flippedSuffix = suffix === "'" ? '' : "'";
+      return `${mirroredBase}${flippedSuffix}`;
+    })
+    .join(' ');
+}
+
+function suffixToQuarters(suffix: string): number {
+  if (suffix === '2') return 2;
+  if (suffix === "'") return 3;
+  return 1;
+}
+
+function quartersToSuffix(q: number): string | null {
+  const mod = ((q % 4) + 4) % 4;
+  if (mod === 0) return null;
+  if (mod === 2) return '2';
+  if (mod === 3) return "'";
+  return '';
+}
+
+/**
+ * Cancels consecutive moves on the same base (e.g. R R -> R2, R R' -> removed, U2 U' -> U).
+ */
+export function simplifyAlgorithm(notation: string): string {
+  const tokens = parseAlgorithm(notation);
+  const stack: Array<{ base: string; q: number }> = [];
+
+  for (const token of tokens) {
+    const suffix = token.endsWith("'") ? "'" : token.endsWith('2') ? '2' : '';
+    const base = token.replace(/['2]$/, '');
+    const q = suffixToQuarters(suffix);
+
+    const top = stack[stack.length - 1];
+    if (top && top.base === base) {
+      const combined = (top.q + q) % 4;
+      if (combined === 0) {
+        stack.pop();
+      } else {
+        top.q = combined;
+      }
+    } else {
+      stack.push({ base, q });
+    }
+  }
+
+  return stack
+    .map(({ base, q }) => {
+      const suf = quartersToSuffix(q);
+      return suf === null ? '' : `${base}${suf}`;
+    })
+    .filter(Boolean)
+    .join(' ');
+}
