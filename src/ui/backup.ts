@@ -13,6 +13,7 @@ export const BACKUP_STORAGE_KEYS = [
   'eicube_keybinds_v2',
   'eicube_color_scheme_v1',
   'eicube_theme_v1',
+  'eicube_eco_mode_v1',
   'eicube_sfx_profile_v1',
   'eicube_sfx_volume_v1',
   'eicube_sfx_chime_v1',
