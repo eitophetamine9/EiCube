@@ -1425,6 +1425,16 @@ export class ControlsManager {
       }
     });
 
+    // Toggle 2D scramble map preview
+    this.container.querySelector('#btn-toggle-scramble-preview')?.addEventListener('click', () => {
+      if (this.activePuzzle === 'pyraminx') {
+        toast.show('2D scramble map is available for 2x2, 3x3, and 4x4 cubes.');
+        return;
+      }
+      this.scramblePreviewOpen = !this.scramblePreviewOpen;
+      this.refreshScramblePreview();
+    });
+
     // Copy scramble button
     this.container.querySelector('#btn-copy-scramble')?.addEventListener('click', async () => {
       const notationEl = this.container.querySelector('#scramble-notation');
@@ -1567,6 +1577,7 @@ export class ControlsManager {
 
     this.currentScramble = scramble;
     updateScrambleBannerDom(this.container, scramble, 'Scramble:');
+    this.refreshScramblePreview();
 
     this.stopTimer();
     this.resetTimer();
@@ -1600,13 +1611,9 @@ export class ControlsManager {
       this.scene.executeAlgorithm(parsed.moves, false, true);
     }
 
-    const banner = this.container.querySelector<HTMLElement>('#scramble-banner');
-    const notation = this.container.querySelector<HTMLElement>('#scramble-notation');
     this.currentScramble = parsed.normalized;
-    if (banner && notation) {
-      notation.textContent = parsed.normalized;
-      banner.style.display = 'flex';
-    }
+    updateScrambleBannerDom(this.container, parsed.normalized, this.isDailyChallengeActive ? `Daily (${getTodayDateKey()}):` : 'Scramble:');
+    this.refreshScramblePreview();
 
     this.stopTimer();
     this.resetTimer();
@@ -1885,6 +1892,36 @@ export class ControlsManager {
     this.refreshHintBanner();
     this.refreshToolsIndicator();
     toast.show(`Drill ready: ${selection.item.name}`);
+  }
+
+  private refreshScramblePreview(): void {
+    const card = this.container.querySelector<HTMLElement>('#scramble-preview-card');
+    const btn = this.container.querySelector<HTMLButtonElement>('#btn-toggle-scramble-preview');
+    const supported = this.activePuzzle !== 'pyraminx' && Boolean(this.currentScramble);
+
+    if (btn) {
+      btn.style.display = this.activePuzzle === 'pyraminx' ? 'none' : 'inline-flex';
+      btn.setAttribute('aria-pressed', String(this.scramblePreviewOpen && supported));
+      btn.classList.toggle('is-active', this.scramblePreviewOpen && supported);
+    }
+
+    if (!card) return;
+    if (!supported || !this.scramblePreviewOpen) {
+      card.style.display = 'none';
+      card.innerHTML = '';
+      return;
+    }
+
+    const size = this.activePuzzle === '2x2' ? 2 : this.activePuzzle === '4x4' ? 4 : 3;
+    const svg = renderScrambleNetSvg(this.currentScramble, size, this.settings.getColorScheme());
+    card.innerHTML = `
+      <div class="scramble-preview-head">
+        <span>2D Target State (${size}×${size})</span>
+        <span class="scramble-preview-hint">White Top · Green Front</span>
+      </div>
+      ${svg}
+    `;
+    card.style.display = 'flex';
   }
 
   private refreshDrillBanner(): void {
