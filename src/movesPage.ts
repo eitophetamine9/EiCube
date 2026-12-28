@@ -1,3 +1,4 @@
+import './styles/moves.css';
 import {
   MOVES_GLOSSARY,
   MOVE_CATEGORIES,
